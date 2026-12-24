@@ -8,7 +8,7 @@ All notable changes to this project will be documented in this file.
 ### 🔧 **Google Places API & Mobile Header Improvements** - 2025-01-15
 
 #### ✅ **Google Places API Restoration & Error Handling**
-- **API Key Integration**: Properly configured Google Places API key (AIzaSyA9RRwN4MJp5HBI1iCgmVrs-xSSiDbwwrs)
+- **API Key Integration**: Google Places credentials are configured through deployment secrets, never source code or this changelog.
 - **Retry Logic**: Added automatic retry mechanism with exponential backoff for API load failures
 - **Graceful Fallback**: When Google Places is unavailable, forms gracefully fall back to manual input
 - **South African Focus**: Added country restriction (ZA) to limit autocomplete results to South Africa

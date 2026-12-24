@@ -1,7 +1,7 @@
 
 import { geolocationService } from './geolocation';
 
-const GOOGLE_API_KEY = 'AIzaSyA9RRwN4MJp5HBI1iCgmVrs-xSSiDbwwrs';
+const GOOGLE_API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
 
 interface ParsedPlace {
   name: string;
@@ -32,6 +32,11 @@ class GooglePlacesService {
 
   private async attemptLoad(): Promise<void> {
     return new Promise((resolve, reject) => {
+      if (!GOOGLE_API_KEY) {
+        reject(new Error('Google Maps API key is not configured.'));
+        return;
+      }
+
       if (window.google && window.google.maps && window.google.maps.places) {
         this.isLoaded = true;
         resolve();

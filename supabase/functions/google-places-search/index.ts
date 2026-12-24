@@ -25,7 +25,13 @@ serve(async (req) => {
       )
     }
 
-    const GOOGLE_PLACES_API_KEY = 'AIzaSyDQbbO-tIubo5k2EWNB96tZlM7V8Yj5Lao'
+    const GOOGLE_PLACES_API_KEY = Deno.env.get('GOOGLE_PLACES_API_KEY')
+    if (!GOOGLE_PLACES_API_KEY) {
+      return new Response(
+        JSON.stringify({ error: 'Google Places API key is not configured' }),
+        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
 
     // Search for places using Text Search API
     const searchResponse = await fetch(
