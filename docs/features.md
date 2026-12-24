@@ -111,6 +111,12 @@ Current validation (2026-12-24): `npm run build` passes (large-chunk warning). `
 | Platform | PWA/mobile packaging | No | Later |
 | Platform | Expo Android/iOS app | No | Later |
 
+## Deferred redesign items
+
+- Phone layout fidelity.
+- Buttons that do nothing.
+- Desktop order total showing R0.
+
 ## Drop candidates
 
 The following are proposed drops unless a product decision identifies a real current need:
