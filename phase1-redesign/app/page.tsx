@@ -39,7 +39,7 @@ export default function Home() {
         </section>
         <section className="owners" id="owners">
           <h2>Own a spot? Claim it and add your menu.</h2>
-          <Link href="/order/corner-grill">See a claimed page</Link>
+          <Link href="/claim">Claim it</Link>
         </section>
       </main>
 

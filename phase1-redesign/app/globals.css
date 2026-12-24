@@ -13,6 +13,21 @@ body { margin: 0; background: var(--background); color: var(--ink); font-family:
 a { color: inherit; }
 button, input, textarea { font: inherit; }
 button { cursor: pointer; }
+.site-footer { border-top: 1px solid #aaa; margin: 3rem 4vw 0; padding: 2rem 0; display: flex; justify-content: space-between; gap: 2rem; }
+.site-footer p { margin: 0; font-family: Oswald, sans-serif; letter-spacing: .2em; }
+.site-footer nav { display: flex; flex-wrap: wrap; gap: 1.5rem; align-items: center; }
+.site-footer nav a { text-decoration: none; }
+.site-footer nav button { border: 0; background: none; padding: 0; text-decoration: underline; }
+.auth-page, .onboarding-page, .claim-page, .certificate-page, .admin-page, .staff-page, .account-page { max-width: 760px; margin: 3rem auto; padding: 0 1.25rem; }
+.auth-page form, .claim-page form, .certificate-page form { display: grid; gap: 1.25rem; }
+.auth-page label, .claim-page label, .certificate-page label { display: grid; gap: .35rem; }
+.auth-page input, .claim-page input, .claim-page select, .certificate-page input, .certificate-page select { width: 100%; border: 1px solid var(--ink); background: transparent; padding: .8rem; }
+.auth-page form button, .claim-page form button, .certificate-page form button, .onboarding-page button, .admin-page button, .staff-page button { border: 0; background: var(--accent); padding: .9rem 1.2rem; font-weight: 700; }
+.auth-options { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 1.5rem; }
+.auth-options button { border: 0; background: none; text-decoration: underline; padding: 0; }
+.onboarding-page { display: grid; gap: 1rem; }
+.admin-page section, .staff-page article { border-top: 1px solid #aaa; padding: 1.5rem 0; }
+.certificate-link { display: inline-block; background: var(--accent); padding: .9rem 1.2rem; text-decoration: none; font-weight: 700; }
 .wordmark { font-family: Oswald, sans-serif; font-size: 2rem; letter-spacing: .48em; text-decoration: none; }
 .brand { display: inline-flex; align-items: center; gap: .65rem; text-decoration: none; }
 .brand img { width: 34px; height: 48px; object-fit: contain; }

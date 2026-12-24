@@ -1,5 +1,33 @@
 # Feature Inventory and Migration Plan
 
+## Phase 3A redesign authentication and ownership
+
+Disposition: Keep.
+
+- One shared sign-in/sign-up page for diners and restaurant owners/managers, reachable from every page.
+- Password reset and sign-out flows.
+- First sign-up onboarding choice: "I'm here to eat" or "I own or manage a restaurant". Owner choices enter the restaurant claim flow.
+- Roles: diner (default), owner (granted only after an approved claim), staff, and admin.
+- Only an admin may assign staff or admin roles. Roles are never inferred or granted from email addresses.
+- Claim search/add flow, claimant name, position and phone number, and pending status.
+- Claim contact details are visible only to the claimant and admins.
+- Certificate upload is opened only after claim approval.
+- Admin claim/certificate approval and rejection.
+- Staff can view and handle reports; staff cannot perform admin role assignment or claim/certificate approval.
+- Persistent footer on every web page, with links only to implemented routes.
+- Responsive treatment remains: phone layouts below 768px and web layouts above 768px.
+
+### Phase 3B items
+
+Disposition: Keep for a later phase.
+
+- Real spot data, replacing placeholder spot data in production paths.
+- Price bands R, RR, RRR and RRRR.
+- Google Places autofill that stores only the Google place ID (not place payloads or map-service data as the source of truth).
+- Mini map on spot pages.
+- Directions to spots.
+- Owner menus on the main spot page.
+
 ## Scope and confidence
 
 This inventory is based on the checked-out source, Supabase migrations/functions, and a production build. Repository instructions are maintained at `.github/copilot-instructions.md`.
