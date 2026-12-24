@@ -27,14 +27,12 @@ create policy "spots suggested owner update" on public.spots for update to authe
   using (
     suggested_by = auth.uid()
     and listing_status = 'suggested'
-    and not exists (select 1 from public.claims c where c.spot_id = spots.id)
-    and not exists (select 1 from public.certificates c where c.spot_id = spots.id)
+    and not public.spot_has_claim_or_certificate(id)
   )
   with check (
     suggested_by = auth.uid()
     and listing_status = 'suggested'
-    and not exists (select 1 from public.claims c where c.spot_id = spots.id)
-    and not exists (select 1 from public.certificates c where c.spot_id = spots.id)
+    and not public.spot_has_claim_or_certificate(id)
   );
 create policy "spots admin update" on public.spots for update to authenticated
   using (public.is_admin()) with check (public.is_admin());
@@ -67,14 +65,18 @@ create policy "claims own pending update" on public.claims for update to authent
   using (claimant_id = auth.uid() and status = 'pending')
   with check (claimant_id = auth.uid() and status = 'pending');
 
-create policy "reviews public read" on public.reviews for select using (true);
+create policy "reviews public read" on public.reviews for select using (
+  not is_hidden or user_id = auth.uid() or public.is_admin()
+);
 create policy "reviews own insert" on public.reviews for insert to authenticated
   with check (user_id = auth.uid());
 create policy "reviews own update" on public.reviews for update to authenticated
   using (user_id = auth.uid()) with check (user_id = auth.uid());
 create policy "reviews own delete" on public.reviews for delete to authenticated using (user_id = auth.uid());
 
-create policy "photos public read" on public.photos for select using (true);
+create policy "photos public read" on public.photos for select using (
+  not is_hidden or uploader_id = auth.uid() or public.is_admin()
+);
 create policy "photos own insert" on public.photos for insert to authenticated
   with check (
     uploader_id = auth.uid()
@@ -103,31 +105,15 @@ create policy "likes own insert" on public.likes for insert to authenticated
       target_type = 'spot'
       or (
         target_type = 'review'
-        and not exists (
-          select 1
-          from public.reviews r
-          where r.id = likes.target_id
-            and r.user_id <> auth.uid()
-            and exists (
-              select 1 from public.blocks b
-              where (b.blocker_id = r.user_id and b.blocked_id = auth.uid())
-                 or (b.blocker_id = auth.uid() and b.blocked_id = r.user_id)
-            )
+        and not public.users_block_each_other(
+          (select r.user_id from public.reviews r where r.id = likes.target_id)
         )
         and exists (select 1 from public.reviews r where r.id = likes.target_id)
       )
       or (
         target_type = 'post'
-        and not exists (
-          select 1
-          from public.posts p
-          where p.id = likes.target_id
-            and p.user_id <> auth.uid()
-            and exists (
-              select 1 from public.blocks b
-              where (b.blocker_id = p.user_id and b.blocked_id = auth.uid())
-                 or (b.blocker_id = auth.uid() and b.blocked_id = p.user_id)
-            )
+        and not public.users_block_each_other(
+          (select p.user_id from public.posts p where p.id = likes.target_id)
         )
         and exists (select 1 from public.posts p where p.id = likes.target_id)
       )
@@ -153,16 +139,14 @@ create policy "follows public read" on public.follows for select using (true);
 create policy "follows own insert" on public.follows for insert to authenticated
   with check (
     follower_id = auth.uid()
-    and not exists (
-      select 1 from public.blocks b
-      where (b.blocker_id = followee_id and b.blocked_id = follower_id)
-         or (b.blocker_id = follower_id and b.blocked_id = followee_id)
-    )
+    and not public.users_block_each_other(followee_id)
   );
 create policy "follows own delete" on public.follows for delete to authenticated
   using (follower_id = auth.uid());
 
-create policy "posts public read" on public.posts for select using (true);
+create policy "posts public read" on public.posts for select using (
+  not is_hidden or user_id = auth.uid() or public.is_admin()
+);
 create policy "posts own insert" on public.posts for insert to authenticated
   with check (user_id = auth.uid());
 create policy "posts own update" on public.posts for update to authenticated
@@ -183,14 +167,6 @@ create policy "reports own read" on public.reports for select
 create policy "reports own insert" on public.reports for insert to authenticated
   with check (
     reporter_id = auth.uid()
-    and (
-      target_type <> 'user'
-      or not exists (
-        select 1 from public.blocks b
-        where (b.blocker_id = target_id and b.blocked_id = auth.uid())
-           or (b.blocker_id = auth.uid() and b.blocked_id = target_id)
-      )
-    )
   );
 
 create policy "blocks own read" on public.blocks for select using (blocker_id = auth.uid());

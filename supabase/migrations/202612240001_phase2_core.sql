@@ -239,3 +239,22 @@ for each row execute function public.prevent_user_content_hidden();
 create trigger photos_prevent_user_hidden
 before update of is_hidden on public.photos
 for each row execute function public.prevent_user_content_hidden();
+
+create or replace function public.remove_follows_on_block()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $$
+begin
+  delete from public.follows
+  where (follower_id = new.blocker_id and followee_id = new.blocked_id)
+     or (follower_id = new.blocked_id and followee_id = new.blocker_id);
+  return new;
+end;
+$$;
+
+drop trigger if exists blocks_remove_follows on public.blocks;
+create trigger blocks_remove_follows
+after insert on public.blocks
+for each row execute function public.remove_follows_on_block();

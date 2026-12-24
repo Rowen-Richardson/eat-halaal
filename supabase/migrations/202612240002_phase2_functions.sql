@@ -2,8 +2,8 @@ create or replace function public.spot_is_verified(p_spot_id uuid)
 returns boolean
 language sql
 stable
-security invoker
-set search_path = public
+security definer
+set search_path = pg_catalog, public
 as $$
   select exists (
     select 1
@@ -14,7 +14,38 @@ as $$
   );
 $$;
 
-create or replace view public.spots_with_verification as
+create or replace function public.spot_has_claim_or_certificate(p_spot_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = pg_catalog, public
+as $$
+  select exists (select 1 from public.claims c where c.spot_id = p_spot_id)
+      or exists (select 1 from public.certificates c where c.spot_id = p_spot_id);
+$$;
+
+create or replace function public.users_block_each_other(p_other_user uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = pg_catalog, public
+as $$
+  select exists (
+    select 1
+    from public.blocks b
+    where auth.uid() is not null
+      and p_other_user is not null
+      and (
+        (b.blocker_id = auth.uid() and b.blocked_id = p_other_user)
+        or (b.blocker_id = p_other_user and b.blocked_id = auth.uid())
+      )
+  );
+$$;
+
+create or replace view public.spots_with_verification
+with (security_invoker=true) as
 select s.*, public.spot_is_verified(s.id) as is_verified
 from public.spots s;
 

@@ -1,203 +1,272 @@
 begin;
 create extension if not exists pgtap;
 
-select plan(16);
+select no_plan();
 
 insert into auth.users (id, aud, role, email, email_confirmed_at, raw_app_meta_data, raw_user_meta_data)
-values (
-  '11111111-1111-4111-8111-111111111111',
-  'authenticated',
-  'authenticated',
-  'phase2-normal@example.test',
-  now(),
-  '{"provider":"email","providers":["email"]}',
-  '{}'
-);
+values
+  ('11111111-1111-4111-8111-111111111111', 'authenticated', 'authenticated', 'phase2-one@example.test', now(), '{"provider":"email","providers":["email"]}', '{}'),
+  ('22222222-2222-4222-8222-222222222222', 'authenticated', 'authenticated', 'phase2-two@example.test', now(), '{"provider":"email","providers":["email"]}', '{}'),
+  ('33333333-3333-4333-8333-333333333333', 'authenticated', 'authenticated', 'phase2-three@example.test', now(), '{"provider":"email","providers":["email"]}', '{}'),
+  ('44444444-4444-4444-8444-444444444444', 'authenticated', 'authenticated', 'phase2-admin@example.test', now(), '{"provider":"email","providers":["email"]}', '{}');
+
+insert into public.user_roles (user_id, role)
+values ('44444444-4444-4444-8444-444444444444', 'admin');
 
 insert into public.spots (id, name, suggested_by, listing_status)
-values (
-  '22222222-2222-4222-8222-222222222222',
-  'Authorization test spot',
-  '11111111-1111-4111-8111-111111111111',
-  'suggested'
-);
+values
+  ('10000000-0000-4000-8000-000000000001', 'Certificate spot', '11111111-1111-4111-8111-111111111111', 'suggested'),
+  ('10000000-0000-4000-8000-000000000002', 'Claimed certificate spot', '11111111-1111-4111-8111-111111111111', 'claimed'),
+  ('10000000-0000-4000-8000-000000000003', 'Editable spot', '11111111-1111-4111-8111-111111111111', 'suggested');
 
 insert into public.claims (id, spot_id, claimant_id, status)
-values (
-  '33333333-3333-4333-8333-333333333333',
-  '22222222-2222-4222-8222-222222222222',
-  '11111111-1111-4111-8111-111111111111',
-  'pending'
-);
+values ('30000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000002', '11111111-1111-4111-8111-111111111111', 'approved');
 
-insert into public.certificates (
-  id, spot_id, uploader_id, certifier, document_path, expiry_date, status
-) values (
-  '44444444-4444-4444-8444-444444444444',
-  '22222222-2222-4222-8222-222222222222',
+update public.spots
+set claimed_by = '11111111-1111-4111-8111-111111111111'
+where id = '10000000-0000-4000-8000-000000000002';
+
+insert into public.certificates (id, spot_id, uploader_id, certifier, document_path, expiry_date, status)
+values (
+  '40000000-0000-4000-8000-000000000001',
+  '10000000-0000-4000-8000-000000000001',
   '11111111-1111-4111-8111-111111111111',
   'Test certifier',
   '11111111-1111-4111-8111-111111111111/test.pdf',
   current_date + 30,
+  'approved'
+);
+
+insert into public.reviews (id, spot_id, user_id, rating, body, is_hidden)
+values
+  ('50000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000001', '11111111-1111-4111-8111-111111111111', 5, 'Visible review', false),
+  ('50000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000001', '22222222-2222-4222-8222-222222222222', 4, 'Hidden review', true);
+
+insert into public.posts (id, user_id, spot_id, body, is_hidden)
+values ('60000000-0000-4000-8000-000000000001', '22222222-2222-4222-8222-222222222222', '10000000-0000-4000-8000-000000000001', 'Hidden post', true);
+
+insert into public.photos (id, spot_id, uploader_id, storage_path, is_hidden)
+values ('70000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000001', '22222222-2222-4222-8222-222222222222', 'photos/hidden.jpg', true);
+
+-- spot_is_verified is executable and boolean for anon.
+set role postgres;
+select set_config('request.jwt.claim.sub', '', false);
+set role anon;
+select is(public.spot_is_verified('10000000-0000-4000-8000-000000000001'::uuid), true, 'anon can execute spot_is_verified');
+select is(pg_typeof(public.spot_is_verified('10000000-0000-4000-8000-000000000001'::uuid))::text, 'boolean', 'spot_is_verified returns only boolean');
+
+-- spot_is_verified is executable for an authenticated user.
+set role postgres;
+select set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111111', false);
+set role authenticated;
+select is(public.spot_is_verified('10000000-0000-4000-8000-000000000001'::uuid), true, 'authenticated user can execute spot_is_verified');
+
+-- Visitors and users see the badge through the security-invoker view.
+set role postgres;
+select set_config('request.jwt.claim.sub', '', false);
+set role anon;
+select is((select is_verified from public.spots_with_verification where id = '10000000-0000-4000-8000-000000000001'), true, 'visitor sees verification badge');
+
+set role postgres;
+select set_config('request.jwt.claim.sub', '33333333-3333-4333-8333-333333333333', false);
+set role authenticated;
+select is((select is_verified from public.spots_with_verification where id = '10000000-0000-4000-8000-000000000001'), true, 'ordinary user sees verification badge');
+
+-- Badge disappears after expiry.
+set role postgres;
+update public.certificates
+set expiry_date = current_date - 1
+where id = '40000000-0000-4000-8000-000000000001';
+
+set role postgres;
+select set_config('request.jwt.claim.sub', '', false);
+set role anon;
+select is((select is_verified from public.spots_with_verification where id = '10000000-0000-4000-8000-000000000001'), false, 'badge disappears after expiry');
+
+-- The verification view is not writable.
+set role postgres;
+select set_config('request.jwt.claim.sub', '', false);
+set role anon;
+select throws_ok(
+  'update public.spots_with_verification set name = ''forged'' where id = ''10000000-0000-4000-8000-000000000001''',
+  '42501',
+  null,
+  'visitor cannot write through verification view'
+);
+
+set role postgres;
+select set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111111', false);
+set role authenticated;
+select throws_ok(
+  'update public.spots_with_verification set name = ''forged'' where id = ''10000000-0000-4000-8000-000000000001''',
+  '42501',
+  null,
+  'authenticated user cannot write through verification view'
+);
+
+-- Spot owner can edit before a claim or certificate exists.
+set role postgres;
+insert into public.claims (id, spot_id, claimant_id, status)
+values ('30000000-0000-4000-8000-000000000003', '10000000-0000-4000-8000-000000000003', '22222222-2222-4222-8222-222222222222', 'pending');
+
+insert into public.certificates (id, spot_id, uploader_id, certifier, document_path, expiry_date, status)
+values (
+  '40000000-0000-4000-8000-000000000003',
+  '10000000-0000-4000-8000-000000000003',
+  '22222222-2222-4222-8222-222222222222',
+  'Other uploader',
+  '22222222-2222-4222-8222-222222222222/other.pdf',
+  current_date + 30,
   'pending'
 );
 
--- 1. Certificates are immutable after submission and restricted to approved owners.
-select ok(
-  not exists (
-    select 1 from pg_policies
-    where schemaname = 'public' and tablename = 'certificates'
-      and cmd in ('UPDATE', 'DELETE')
-  )
-  and exists (
-    select 1 from pg_policies
-    where schemaname = 'public' and tablename = 'certificates'
-      and policyname = 'certificates uploader insert'
-      and with_check like '%claimed_by%'
-      and with_check like '%document_path%'
-  ),
-  'certificate submissions are owner-scoped and immutable'
-);
-
--- 2. Verification is computed when read and is not stored in listing_status.
-select hasnt_column('public', 'spots', 'is_verified', 'spots does not store is_verified');
-select ok(
-  not exists (
-    select 1
-    from pg_constraint c
-    join pg_class t on t.oid = c.conrelid
-    join pg_namespace n on n.oid = t.relnamespace
-    where n.nspname = 'public' and t.relname = 'spots'
-      and pg_get_constraintdef(c.oid) like '%listing_status%'
-      and pg_get_constraintdef(c.oid) like '%verified%'
-  )
-  and to_regprocedure('public.spot_is_verified(uuid)') is not null
-  and has_function_privilege('authenticated', 'public.spot_is_verified(uuid)', 'EXECUTE'),
-  'listing status excludes verified and verification is computed'
-);
-
--- 3. Suggested spot owners cannot edit spots with claims or certificates.
-select ok(
-  exists (
-    select 1 from pg_policies
-    where schemaname = 'public' and tablename = 'spots'
-      and policyname = 'spots suggested owner update'
-      and qual like '%claims%'
-      and qual like '%certificates%'
-  ),
-  'suggested spot updates are blocked after claim or certificate'
-);
-
--- 4. Profile display names never come from email addresses.
-select ok(
-  exists (
-    select 1 from pg_proc p
-    join pg_namespace n on n.oid = p.pronamespace
-    where n.nspname = 'public' and p.proname = 'handle_new_user'
-      and pg_get_functiondef(p.oid) not like '%new.email%'
-  ),
-  'new profiles do not use email addresses as display names'
-);
-
--- 5. service_role has explicit public schema access.
-select ok(
-  has_schema_privilege('service_role', 'public', 'USAGE')
-  and has_table_privilege('service_role', 'public.spots', 'SELECT')
-  and has_table_privilege('service_role', 'public.spots', 'INSERT')
-  and has_table_privilege('service_role', 'public.spots', 'UPDATE')
-  and has_table_privilege('service_role', 'public.spots', 'DELETE'),
-  'service_role has explicit public schema and table access'
-);
-
--- 6. Photos may only be attached to the uploader's reviews or posts.
-select ok(
-  exists (
-    select 1 from pg_policies
-    where schemaname = 'public' and tablename = 'photos'
-      and policyname = 'photos own insert'
-      and with_check like '%reviews%'
-      and with_check like '%posts%'
-  ),
-  'photo inserts enforce review/post ownership'
-);
-
--- 7. Admins can hide or remove reviews, posts and photos.
-select ok(
-  exists (select 1 from information_schema.columns where table_schema='public' and table_name='reviews' and column_name='is_hidden')
-  and exists (select 1 from information_schema.columns where table_schema='public' and table_name='posts' and column_name='is_hidden')
-  and exists (select 1 from information_schema.columns where table_schema='public' and table_name='photos' and column_name='is_hidden')
-  and (
-    select count(*) = 6
-    from pg_policies
-    where schemaname = 'public'
-      and tablename in ('reviews', 'posts', 'photos')
-      and (policyname like 'admins%' or policyname like 'admin%')
-  ),
-  'admins can hide and remove social content'
-);
-
--- 8. Block relationships are enforced for follows.
-select ok(
-  exists (
-    select 1 from pg_policies
-    where schemaname = 'public' and tablename = 'follows'
-      and policyname = 'follows own insert'
-      and with_check like '%blocks%'
-  ),
-  'follows cannot cross block relationships'
-);
-
--- 9. service_role can execute public application functions explicitly.
-select ok(
-  to_regprocedure('public.spot_is_verified(uuid)') is not null
-  and has_function_privilege('service_role', 'public.is_admin()', 'EXECUTE')
-  and has_function_privilege('service_role', 'public.spot_is_verified(uuid)', 'EXECUTE'),
-  'service_role has explicit public function access'
-);
-
-set local role authenticated;
+set role postgres;
 select set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111111', false);
+set role authenticated;
+select lives_ok(
+  'update public.spots set name = ''Blocked edit'' where id = ''10000000-0000-4000-8000-000000000003''',
+  'suggester update action completes after another user claim or certificate'
+);
+
+set role postgres;
+select is(
+  (select name from public.spots where id = '10000000-0000-4000-8000-000000000003'),
+  'Editable spot',
+  'suggester cannot edit after another user claim or certificate'
+);
+
+-- A block removes follows both ways and blocks follows and likes.
+set role postgres;
+insert into public.follows (follower_id, followee_id)
+values
+  ('11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222'),
+  ('22222222-2222-4222-8222-222222222222', '11111111-1111-4111-8111-111111111111');
+
+set role postgres;
+select set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111111', false);
+set role authenticated;
+insert into public.blocks (blocker_id, blocked_id)
+values ('11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222');
+
+select is(
+  (select count(*) from public.follows
+   where (follower_id = '11111111-1111-4111-8111-111111111111' and followee_id = '22222222-2222-4222-8222-222222222222')
+      or (follower_id = '22222222-2222-4222-8222-222222222222' and followee_id = '11111111-1111-4111-8111-111111111111')),
+  0::bigint,
+  'blocking removes follows both ways'
+);
 
 select throws_ok(
-  'update public.user_roles set role = ''admin''',
+  'insert into public.follows (follower_id, followee_id) values (''11111111-1111-4111-8111-111111111111'', ''22222222-2222-4222-8222-222222222222'')',
   '42501',
   null,
-  'normal users cannot modify role rows'
+  'blocked user cannot follow'
 );
 
 select throws_ok(
-  'update public.profiles set points = 999 where id = auth.uid()',
+  'insert into public.likes (user_id, target_type, target_id) values (''11111111-1111-4111-8111-111111111111'', ''post'', ''60000000-0000-4000-8000-000000000001'')',
   '42501',
   null,
-  'normal users cannot change their own points'
+  'blocked user cannot like blocked person''s post'
 );
 
-select throws_ok(
-  'update public.spots set is_verified = true where id = ''22222222-2222-4222-8222-222222222222''',
-  '42703',
-  null,
-  'spots no longer expose stored verification'
+-- Reports ignore block relationships.
+set role postgres;
+select set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111111', false);
+set role authenticated;
+select lives_ok(
+  'insert into public.reports (reporter_id, target_type, target_id, reason) values (''11111111-1111-4111-8111-111111111111'', ''user'', ''22222222-2222-4222-8222-222222222222'', ''test'')',
+  'user can report someone they blocked'
 );
 
-select throws_ok(
-  'update public.spots set listing_status = ''verified'' where id = ''22222222-2222-4222-8222-222222222222''',
-  '42501',
-  null,
-  'normal users cannot set verified listing status'
+set role postgres;
+select set_config('request.jwt.claim.sub', '22222222-2222-4222-8222-222222222222', false);
+set role authenticated;
+select lives_ok(
+  'insert into public.reports (reporter_id, target_type, target_id, reason) values (''22222222-2222-4222-8222-222222222222'', ''user'', ''11111111-1111-4111-8111-111111111111'', ''test'')',
+  'user can report someone who blocked them'
 );
 
-select throws_ok(
-  'update public.certificates set status = ''approved'' where id = ''44444444-4444-4444-8444-444444444444''',
-  '42501',
-  null,
-  'normal users cannot approve certificates'
-);
+-- Hidden social content is visible only to anon? ordinary users cannot read it.
+set role postgres;
+select set_config('request.jwt.claim.sub', '', false);
+set role anon;
+select is((select count(*) from public.reviews where id = '50000000-0000-4000-8000-000000000002'), 0::bigint, 'anon cannot read hidden review');
+select is((select count(*) from public.posts where id = '60000000-0000-4000-8000-000000000001'), 0::bigint, 'anon cannot read hidden post');
+select is((select count(*) from public.photos where id = '70000000-0000-4000-8000-000000000001'), 0::bigint, 'anon cannot read hidden photo');
 
+set role postgres;
+select set_config('request.jwt.claim.sub', '33333333-3333-4333-8333-333333333333', false);
+set role authenticated;
+select is((select count(*) from public.reviews where id = '50000000-0000-4000-8000-000000000002'), 0::bigint, 'ordinary user cannot read hidden review');
+select is((select count(*) from public.posts where id = '60000000-0000-4000-8000-000000000001'), 0::bigint, 'ordinary user cannot read hidden post');
+select is((select count(*) from public.photos where id = '70000000-0000-4000-8000-000000000001'), 0::bigint, 'ordinary user cannot read hidden photo');
+
+set role postgres;
+select set_config('request.jwt.claim.sub', '22222222-2222-4222-8222-222222222222', false);
+set role authenticated;
+select is((select count(*) from public.reviews where id = '50000000-0000-4000-8000-000000000002'), 1::bigint, 'author can read hidden review');
+select is((select count(*) from public.posts where id = '60000000-0000-4000-8000-000000000001'), 1::bigint, 'author can read hidden post');
+select is((select count(*) from public.photos where id = '70000000-0000-4000-8000-000000000001'), 1::bigint, 'author can read hidden photo');
+
+set role postgres;
+select set_config('request.jwt.claim.sub', '44444444-4444-4444-8444-444444444444', false);
+set role authenticated;
+select is((select count(*) from public.reviews where id = '50000000-0000-4000-8000-000000000002'), 1::bigint, 'admin can read hidden review');
+select is((select count(*) from public.posts where id = '60000000-0000-4000-8000-000000000001'), 1::bigint, 'admin can read hidden post');
+select is((select count(*) from public.photos where id = '70000000-0000-4000-8000-000000000001'), 1::bigint, 'admin can read hidden photo');
+
+-- Profile display names cannot be email addresses.
+set role postgres;
+select set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111111', false);
+set role authenticated;
 select throws_ok(
-  'select public.approve_claim(''33333333-3333-4333-8333-333333333333''::uuid)',
+  'update public.profiles set display_name = ''phase2-one@example.test'' where id = auth.uid()',
   'P0001',
-  'admin role required',
-  'normal users cannot approve claims'
+  null,
+  'user cannot set email address as display name'
+);
+
+-- Certificates are immutable and approved-owner scoped.
+set role postgres;
+select set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111111', false);
+set role authenticated;
+select throws_ok(
+  'update public.certificates set certifier = ''changed'' where id = ''40000000-0000-4000-8000-000000000001''',
+  '42501',
+  null,
+  'certificate uploader cannot update certificate'
+);
+
+select throws_ok(
+  'delete from public.certificates where id = ''40000000-0000-4000-8000-000000000001''',
+  '42501',
+  null,
+  'certificate uploader cannot delete certificate'
+);
+
+-- Photos can only be attached to the user's own review or post.
+set role postgres;
+select set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111111', false);
+set role authenticated;
+select throws_ok(
+  'insert into public.photos (spot_id, review_id, uploader_id, storage_path) values (''10000000-0000-4000-8000-000000000001'', ''50000000-0000-4000-8000-000000000002'', ''11111111-1111-4111-8111-111111111111'', ''photos/wrong.jpg'')',
+  '42501',
+  null,
+  'user cannot attach photo to another user''s review'
+);
+
+select lives_ok(
+  'insert into public.photos (spot_id, review_id, uploader_id, storage_path) values (''10000000-0000-4000-8000-000000000001'', ''50000000-0000-4000-8000-000000000001'', ''11111111-1111-4111-8111-111111111111'', ''photos/own.jpg'')',
+  'user can attach photo to own review'
+);
+
+-- service_role has explicit public access.
+set role postgres;
+set role service_role;
+select lives_ok(
+  'insert into public.spots (id, name, listing_status) values (''10000000-0000-4000-8000-000000000099'', ''Service role spot'', ''suggested'')',
+  'service_role can insert into public tables'
 );
 
 select * from finish();

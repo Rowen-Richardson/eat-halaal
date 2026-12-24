@@ -19,6 +19,9 @@ grant execute on all functions in schema public to service_role;
 revoke all on all sequences in schema public from anon, authenticated;
 revoke all on all functions in schema public from public, anon, authenticated;
 
+revoke all on public.spots_with_verification from public, anon, authenticated;
+grant select on public.spots_with_verification to anon, authenticated;
+
 grant select on public.profiles, public.spots, public.reviews, public.photos,
   public.likes, public.follows, public.posts to anon, authenticated;
 grant select on public.user_roles, public.certificates, public.claims,
@@ -69,10 +72,12 @@ grant insert (blocker_id, blocked_id), delete on public.blocks to authenticated;
 
 grant usage, select on all sequences in schema public to authenticated;
 
-grant execute on function public.is_admin() to authenticated;
+grant execute on function public.is_admin() to anon, authenticated;
 grant execute on function public.approve_certificate(uuid) to authenticated;
 grant execute on function public.reject_certificate(uuid) to authenticated;
 grant execute on function public.approve_claim(uuid) to authenticated;
 grant execute on function public.reject_claim(uuid) to authenticated;
 grant execute on function public.set_spot_listing_status(uuid, text) to authenticated;
-grant execute on function public.spot_is_verified(uuid) to authenticated, service_role;
+grant execute on function public.spot_is_verified(uuid) to anon, authenticated, service_role;
+grant execute on function public.spot_has_claim_or_certificate(uuid) to authenticated;
+grant execute on function public.users_block_each_other(uuid) to authenticated;
