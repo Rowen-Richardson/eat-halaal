@@ -37,7 +37,17 @@ set search_path = public
 as $$
 begin
   insert into public.profiles (id, display_name)
-  values (new.id, coalesce(new.raw_user_meta_data->>'name', new.email));
+  values (
+    new.id,
+    case
+      when coalesce(nullif(btrim(new.raw_user_meta_data->>'name'), ''), '') = ''
+        then 'Halaal member'
+      when lower(btrim(new.raw_user_meta_data->>'name')) =
+        lower(btrim((select u.email from auth.users u where u.id = new.id)))
+        then 'Halaal member'
+      else btrim(new.raw_user_meta_data->>'name')
+    end
+  );
   return new;
 end;
 $$;
@@ -56,10 +66,9 @@ create table public.spots (
   latitude double precision,
   longitude double precision,
   listing_status text not null default 'suggested'
-    check (listing_status in ('suggested', 'claimed', 'verified')),
+    check (listing_status in ('suggested', 'claimed')),
   suggested_by uuid references auth.users(id),
   claimed_by uuid references auth.users(id),
-  is_verified boolean not null default false,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -96,6 +105,7 @@ create table public.reviews (
   user_id uuid not null references auth.users(id) on delete cascade,
   rating integer not null check (rating between 1 and 5),
   body text,
+  is_hidden boolean not null default false,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   unique (spot_id, user_id)
@@ -109,6 +119,7 @@ create table public.photos (
   uploader_id uuid not null references auth.users(id) on delete cascade,
   storage_path text not null,
   caption text,
+  is_hidden boolean not null default false,
   created_at timestamptz not null default now(),
   check (spot_id is not null or review_id is not null or post_id is not null)
 );
@@ -151,6 +162,7 @@ create table public.posts (
   user_id uuid not null references auth.users(id) on delete cascade,
   spot_id uuid references public.spots(id) on delete set null,
   body text not null,
+  is_hidden boolean not null default false,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -175,3 +187,55 @@ create table public.blocks (
   primary key (blocker_id, blocked_id),
   check (blocker_id <> blocked_id)
 );
+
+create or replace function public.prevent_email_display_name()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_email text;
+begin
+  select u.email into v_email
+  from auth.users u
+  where u.id = coalesce(new.id, auth.uid());
+
+  if new.display_name is not null
+    and v_email is not null
+    and lower(btrim(new.display_name)) = lower(btrim(v_email)) then
+    raise exception 'display_name cannot be an email address';
+  end if;
+
+  return new;
+end;
+$$;
+
+drop trigger if exists profiles_prevent_email_display_name on public.profiles;
+create trigger profiles_prevent_email_display_name
+before insert or update of display_name on public.profiles
+for each row execute function public.prevent_email_display_name();
+
+create or replace function public.prevent_user_content_hidden()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if new.is_hidden is distinct from old.is_hidden and not public.is_admin() then
+    raise exception 'only admins can hide or unhide content';
+  end if;
+  return new;
+end;
+$$;
+
+create trigger reviews_prevent_user_hidden
+before update of is_hidden on public.reviews
+for each row execute function public.prevent_user_content_hidden();
+create trigger posts_prevent_user_hidden
+before update of is_hidden on public.posts
+for each row execute function public.prevent_user_content_hidden();
+create trigger photos_prevent_user_hidden
+before update of is_hidden on public.photos
+for each row execute function public.prevent_user_content_hidden();

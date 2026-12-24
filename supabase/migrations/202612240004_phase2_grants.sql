@@ -11,6 +11,11 @@ begin
 end;
 $$;
 
+grant usage on schema public to service_role;
+grant select, insert, update, delete on all tables in schema public to service_role;
+grant usage, select on all sequences in schema public to service_role;
+grant execute on all functions in schema public to service_role;
+
 revoke all on all sequences in schema public from anon, authenticated;
 revoke all on all functions in schema public from public, anon, authenticated;
 
@@ -28,15 +33,15 @@ grant insert (name, description, address, city, latitude, longitude, listing_sta
   on public.spots to authenticated;
 grant update (name, description, address, city, latitude, longitude)
   on public.spots to authenticated;
-revoke update (listing_status, is_verified, suggested_by, claimed_by, id, created_at, updated_at)
+revoke update (listing_status, suggested_by, claimed_by, id, created_at, updated_at)
   on public.spots from authenticated;
 
 grant insert (spot_id, uploader_id, certifier, document_path, expiry_date, date_checked)
   on public.certificates to authenticated;
-grant update (spot_id, certifier, document_path, expiry_date, date_checked)
-  on public.certificates to authenticated;
-revoke update (uploader_id, status, id, created_at, updated_at)
-  on public.certificates from authenticated;
+revoke update on public.certificates from authenticated;
+grant update (is_hidden) on public.reviews to authenticated;
+grant update (is_hidden) on public.posts to authenticated;
+grant update (is_hidden) on public.photos to authenticated;
 
 grant insert (spot_id, claimant_id, status, note) on public.claims to authenticated;
 grant update (spot_id, note) on public.claims to authenticated;
@@ -49,7 +54,7 @@ grant delete on public.reviews to authenticated;
 
 grant insert (spot_id, review_id, post_id, uploader_id, storage_path, caption)
   on public.photos to authenticated;
-grant update (caption) on public.photos to authenticated;
+grant update (caption, is_hidden) on public.photos to authenticated;
 grant delete on public.photos to authenticated;
 
 grant insert, delete on public.likes to authenticated;
@@ -57,7 +62,7 @@ grant insert, delete on public.want_to_go to authenticated;
 grant insert, update, delete on public.visits to authenticated;
 grant insert, delete on public.follows to authenticated;
 grant insert (user_id, spot_id, body) on public.posts to authenticated;
-grant update (spot_id, body) on public.posts to authenticated;
+grant update (spot_id, body, is_hidden) on public.posts to authenticated;
 grant delete on public.posts to authenticated;
 grant insert (reporter_id, target_type, target_id, reason) on public.reports to authenticated;
 grant insert (blocker_id, blocked_id), delete on public.blocks to authenticated;
@@ -70,3 +75,4 @@ grant execute on function public.reject_certificate(uuid) to authenticated;
 grant execute on function public.approve_claim(uuid) to authenticated;
 grant execute on function public.reject_claim(uuid) to authenticated;
 grant execute on function public.set_spot_listing_status(uuid, text) to authenticated;
+grant execute on function public.spot_is_verified(uuid) to authenticated, service_role;
