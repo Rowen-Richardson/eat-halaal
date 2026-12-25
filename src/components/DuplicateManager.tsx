@@ -83,7 +83,7 @@ const DuplicateManager = () => {
       console.log('Finding duplicates...');
       
       const { data: restaurants, error } = await supabase
-        .from('restaurants')
+        .from('spots')
         .select('*')
         .eq('is_active', true)
         .order('created_at', { ascending: true });
@@ -174,7 +174,7 @@ const DuplicateManager = () => {
   const handleDelete = async (restaurantId: string) => {
     try {
       const { error } = await supabase
-        .from('restaurants')
+        .from('spots')
         .update({ is_active: false })
         .eq('id', restaurantId);
 

@@ -42,7 +42,7 @@ const StaffManagement = ({ restaurantId }: StaffManagementProps) => {
   const fetchStaff = async () => {
     try {
       const { data, error } = await supabase
-        .from('restaurant_staff')
+        .from('staff')
         .select('*')
         .eq('restaurant_id', restaurantId)
         .order('created_at', { ascending: true });
@@ -66,7 +66,7 @@ const StaffManagement = ({ restaurantId }: StaffManagementProps) => {
     try {
       if (editing) {
         const { error } = await supabase
-          .from('restaurant_staff')
+          .from('staff')
           .update(formData)
           .eq('id', editing);
 
@@ -74,7 +74,7 @@ const StaffManagement = ({ restaurantId }: StaffManagementProps) => {
         toast.success('Staff member updated successfully');
       } else {
         const { error } = await supabase
-          .from('restaurant_staff')
+          .from('staff')
           .insert({
             ...formData,
             restaurant_id: restaurantId
@@ -108,7 +108,7 @@ const StaffManagement = ({ restaurantId }: StaffManagementProps) => {
 
     try {
       const { error } = await supabase
-        .from('restaurant_staff')
+        .from('staff')
         .delete()
         .eq('id', id);
 

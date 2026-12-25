@@ -127,7 +127,7 @@ const UserProfile = () => {
   const fetchFavoriteRestaurants = async () => {
     try {
       const { data, error } = await supabase
-        .from('user_favorites')
+        .from('want_to_go')
         .select(`
           restaurant:restaurants(*)
         `)
@@ -146,7 +146,7 @@ const UserProfile = () => {
 
     try {
       const { data, error } = await supabase
-        .from('user_follows')
+        .from('follows')
         .select('id')
         .eq('follower_id', user.id)
         .eq('following_id', id)
@@ -189,7 +189,7 @@ const UserProfile = () => {
     try {
       if (isFollowing) {
         const { error } = await supabase
-          .from('user_follows')
+          .from('follows')
           .delete()
           .eq('follower_id', user.id)
           .eq('following_id', id);
@@ -200,7 +200,7 @@ const UserProfile = () => {
         toast.success('Unfollowed user');
       } else {
         const { error } = await supabase
-          .from('user_follows')
+          .from('follows')
           .insert({
             follower_id: user.id,
             following_id: id

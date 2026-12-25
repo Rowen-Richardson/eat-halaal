@@ -30,7 +30,7 @@ const RestaurantBadges = () => {
   const fetchFeaturedRestaurants = async () => {
     try {
       const { data, error } = await supabase
-        .from('restaurants')
+        .from('spots')
         .select('id, name, city, province, cuisine_type, is_halaal_certified, is_verified, average_rating, total_reviews, description')
         .eq('is_active', true)
         .order('average_rating', { ascending: false })

@@ -108,13 +108,13 @@ const ProfileSettings = () => {
     try {
       // Check restaurants owned directly
       const { data: ownedRestaurants } = await supabase
-        .from('restaurants')
+        .from('spots')
         .select('id, name, verification_status, claim_status')
         .eq('owner_id', user?.id);
 
       // Check restaurants claimed through restaurant_claims
       const { data: claimedRestaurants } = await supabase
-        .from('restaurant_claims')
+        .from('claims')
         .select(`
           restaurants (id, name, verification_status, claim_status)
         `)

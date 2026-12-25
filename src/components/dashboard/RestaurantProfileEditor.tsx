@@ -56,7 +56,7 @@ const RestaurantProfileEditor = ({ restaurant }: RestaurantProfileEditorProps) =
     setSaving(true);
     try {
       const { error } = await supabase
-        .from('restaurants')
+        .from('spots')
         .update(formData)
         .eq('id', restaurant.id);
 

@@ -66,7 +66,7 @@ const RestaurantManagementDashboard = () => {
       if (accessData) {
         // Fetch restaurant details
         const { data: restaurantData, error: restaurantError } = await supabase
-          .from('restaurants')
+          .from('spots')
           .select('*')
           .eq('id', id)
           .single();

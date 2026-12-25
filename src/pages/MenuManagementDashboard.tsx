@@ -72,7 +72,7 @@ const MenuManagementDashboard = () => {
     try {
       // Check for approved restaurant claims
       const { data: approvedClaims, error: claimsError } = await supabase
-        .from('restaurant_claims')
+        .from('claims')
         .select('restaurants(id, name)')
         .eq('user_id', user?.id)
         .eq('status', 'approved');
@@ -81,7 +81,7 @@ const MenuManagementDashboard = () => {
 
       // Check for owned restaurants
       const { data: ownedRestaurants, error: ownedError } = await supabase
-        .from('restaurants')
+        .from('spots')
         .select('id, name')
         .eq('owner_id', user?.id);
 

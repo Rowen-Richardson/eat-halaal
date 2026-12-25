@@ -35,7 +35,7 @@ const SavedRestaurants = () => {
   const fetchSavedRestaurants = async () => {
     try {
       const { data, error } = await supabase
-        .from('user_favorites')
+        .from('want_to_go')
         .select(`
           id,
           created_at,

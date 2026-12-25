@@ -43,7 +43,7 @@ const ReviewSummaryPanel = () => {
 
       // Get total likes on user's reviews
       const { data: likes, error: likesError } = await supabase
-        .from('review_likes')
+        .from('likes')
         .select('id')
         .in('review_id', reviews?.map(r => r.id) || []);
 

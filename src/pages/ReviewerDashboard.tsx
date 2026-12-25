@@ -64,7 +64,7 @@ const ReviewerDashboard = () => {
 
       // Fetch favorites
       const { data: favoritesData, error: favoritesError } = await supabase
-        .from('user_favorites')
+        .from('want_to_go')
         .select(`
           *,
           restaurants (id, name, city, cuisine_type, average_rating)

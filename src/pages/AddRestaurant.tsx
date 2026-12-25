@@ -116,7 +116,7 @@ const AddRestaurant = () => {
 
     try {
       const { data, error } = await supabase
-        .from('restaurants')
+        .from('spots')
         .select('id, name, address, city, province')
         .ilike('name', `%${name}%`)
         .limit(1);
@@ -252,7 +252,7 @@ const AddRestaurant = () => {
       };
 
       const { data: restaurant, error } = await supabase
-        .from('restaurants')
+        .from('spots')
         .insert(restaurantData)
         .select()
         .single();
@@ -273,7 +273,7 @@ const AddRestaurant = () => {
         };
 
         const { error: claimError } = await supabase
-          .from('restaurant_claims')
+          .from('claims')
           .insert([claimData]);
 
         if (claimError) {

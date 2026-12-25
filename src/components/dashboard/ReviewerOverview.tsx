@@ -64,7 +64,7 @@ const ReviewerOverview = () => {
 
       // Get restaurants added by user
       const { data: restaurants, error: restaurantsError } = await supabase
-        .from('restaurants')
+        .from('spots')
         .select('id')
         .eq('owner_id', user?.id);
 

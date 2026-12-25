@@ -104,7 +104,7 @@ const Favorites = () => {
   const fetchListRestaurants = async (listId: string) => {
     try {
       const { data, error } = await supabase
-        .from('user_favorites')
+        .from('want_to_go')
         .select(`
           id,
           restaurants (

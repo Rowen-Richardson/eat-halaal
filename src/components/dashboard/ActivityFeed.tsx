@@ -50,7 +50,7 @@ const ActivityFeed = () => {
 
       // Get recent bookmarks
       const { data: bookmarks, error: bookmarksError } = await supabase
-        .from('user_favorites')
+        .from('want_to_go')
         .select(`
           id,
           created_at,

@@ -83,7 +83,7 @@ const RestaurantDetails = () => {
   const fetchRestaurant = async () => {
     try {
       const { data, error } = await supabase
-        .from('restaurants')
+        .from('spots')
         .select('*')
         .eq('id', id)
         .eq('is_active', true)

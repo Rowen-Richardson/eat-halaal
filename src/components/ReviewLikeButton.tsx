@@ -49,7 +49,7 @@ const ReviewLikeButton = ({ reviewId, className = '' }: ReviewLikeButtonProps) =
       if (isLiked) {
         // Unlike
         const { error } = await supabase
-          .from('review_likes')
+          .from('likes')
           .delete()
           .eq('user_id', user.id)
           .eq('review_id', reviewId);
@@ -59,7 +59,7 @@ const ReviewLikeButton = ({ reviewId, className = '' }: ReviewLikeButtonProps) =
       } else {
         // Like
         const { error } = await supabase
-          .from('review_likes')
+          .from('likes')
           .insert({
             user_id: user.id,
             review_id: reviewId

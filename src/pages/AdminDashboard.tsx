@@ -28,13 +28,13 @@ const AdminDashboard = () => {
     try {
       // Get pending claims count
       const { count: pending } = await supabase
-        .from('restaurant_claims')
+        .from('claims')
         .select('*', { count: 'exact', head: true })
         .eq('status', 'pending');
 
       // Get completed claims count (approved + rejected)
       const { count: completed } = await supabase
-        .from('restaurant_claims')
+        .from('claims')
         .select('*', { count: 'exact', head: true })
         .in('status', ['approved', 'rejected']);
 

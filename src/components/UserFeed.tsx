@@ -44,7 +44,7 @@ const UserFeed = () => {
     try {
       // First get the user IDs that the current user follows
       const { data: followingData, error: followingError } = await supabase
-        .from('user_follows')
+        .from('follows')
         .select('following_id')
         .eq('follower_id', user?.id);
 
@@ -80,7 +80,7 @@ const UserFeed = () => {
       const reviewsWithLikes = await Promise.all(
         (data || []).map(async (review) => {
           const { data: likesData } = await supabase
-            .from('review_likes')
+            .from('likes')
             .select('user_id')
             .eq('review_id', review.id);
 
@@ -106,7 +106,7 @@ const UserFeed = () => {
   const fetchFollowingCount = async () => {
     try {
       const { count } = await supabase
-        .from('user_follows')
+        .from('follows')
         .select('*', { count: 'exact' })
         .eq('follower_id', user?.id);
 
@@ -124,7 +124,7 @@ const UserFeed = () => {
       if (item.user_has_liked) {
         // Unlike
         await supabase
-          .from('review_likes')
+          .from('likes')
           .delete()
           .eq('review_id', reviewId)
           .eq('user_id', user?.id);
@@ -137,7 +137,7 @@ const UserFeed = () => {
       } else {
         // Like
         await supabase
-          .from('review_likes')
+          .from('likes')
           .insert({ review_id: reviewId, user_id: user?.id });
 
         setFeedItems(prev => prev.map(item => 

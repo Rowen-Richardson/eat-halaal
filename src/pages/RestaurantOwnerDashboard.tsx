@@ -66,7 +66,7 @@ const RestaurantOwnerDashboard = () => {
     try {
       // Fetch owned restaurants (verified claims)
       const { data: restaurants, error: restaurantsError } = await supabase
-        .from('restaurants')
+        .from('spots')
         .select('*')
         .eq('owner_id', user?.id)
         .eq('claim_status', 'verified');
@@ -79,7 +79,7 @@ const RestaurantOwnerDashboard = () => {
 
       // Fetch pending claims
       const { data: claims, error: claimsError } = await supabase
-        .from('restaurant_claims')
+        .from('claims')
         .select(`
           *,
           restaurants:restaurant_id (

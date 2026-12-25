@@ -45,7 +45,7 @@ const ReviewManagement = () => {
     try {
       // Get restaurant
       const { data: restaurantData } = await supabase
-        .from('restaurants')
+        .from('spots')
         .select('*')
         .eq('owner_id', user?.id)
         .single();

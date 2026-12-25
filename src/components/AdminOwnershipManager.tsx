@@ -54,7 +54,7 @@ const AdminOwnershipManager = ({ restaurant, onUpdate }: AdminOwnershipManagerPr
       setLoading(true);
       
       const { data: claimsData, error } = await supabase
-        .from('restaurant_claims')
+        .from('claims')
         .select(`
           *,
           profiles(full_name)
@@ -94,7 +94,7 @@ const AdminOwnershipManager = ({ restaurant, onUpdate }: AdminOwnershipManagerPr
     try {
       // Update the claim status to approved
       const { error: claimError } = await supabase
-        .from('restaurant_claims')
+        .from('claims')
         .update({ 
           status: 'approved',
           reviewed_at: new Date().toISOString()
@@ -109,7 +109,7 @@ const AdminOwnershipManager = ({ restaurant, onUpdate }: AdminOwnershipManagerPr
 
       // Update restaurant status with verification
       const { error: restaurantError } = await supabase
-        .from('restaurants')
+        .from('spots')
         .update({
           claim_status: 'verified',
           owner_id: userId,
@@ -154,7 +154,7 @@ const AdminOwnershipManager = ({ restaurant, onUpdate }: AdminOwnershipManagerPr
     setProcessingId(claimId);
     try {
       const { error } = await supabase
-        .from('restaurant_claims')
+        .from('claims')
         .update({ 
           status: 'rejected',
           rejection_reason: reason || null,
@@ -188,7 +188,7 @@ const AdminOwnershipManager = ({ restaurant, onUpdate }: AdminOwnershipManagerPr
     try {
       // Update all approved claims to revoked
       const { error: claimError } = await supabase
-        .from('restaurant_claims')
+        .from('claims')
         .update({ 
           status: 'revoked',
           reviewed_at: new Date().toISOString()
@@ -204,7 +204,7 @@ const AdminOwnershipManager = ({ restaurant, onUpdate }: AdminOwnershipManagerPr
 
       // Update restaurant status
       const { error: restaurantError } = await supabase
-        .from('restaurants')
+        .from('spots')
         .update({
           claim_status: 'unclaimed',
           owner_id: null,
@@ -253,7 +253,7 @@ const AdminOwnershipManager = ({ restaurant, onUpdate }: AdminOwnershipManagerPr
     try {
       // Create a claim record for admin management
       const { error: claimError } = await supabase
-        .from('restaurant_claims')
+        .from('claims')
         .insert([{
           restaurant_id: restaurant.id,
           user_id: (await supabase.auth.getUser()).data.user?.id, // Admin user as placeholder
@@ -272,7 +272,7 @@ const AdminOwnershipManager = ({ restaurant, onUpdate }: AdminOwnershipManagerPr
 
       // Update restaurant status
       const { error: restaurantError } = await supabase
-        .from('restaurants')
+        .from('spots')
         .update({
           claim_status: 'pending_verification',
           email: claimOnBehalfData.businessEmail,

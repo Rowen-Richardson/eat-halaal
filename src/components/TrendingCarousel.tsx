@@ -33,7 +33,7 @@ const TrendingCarousel = () => {
   const fetchTrendingRestaurants = async () => {
     try {
       const { data, error } = await supabase
-        .from('restaurants')
+        .from('spots')
         .select('id, name, city, province, cuisine_type, average_rating, total_reviews, description, claim_status, is_halaal_certified, is_verified, image_url')
         .eq('is_active', true)
         .order('average_rating', { ascending: false })

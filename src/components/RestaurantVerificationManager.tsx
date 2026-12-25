@@ -42,7 +42,7 @@ const RestaurantVerificationManager = () => {
   const fetchRestaurants = async () => {
     try {
       const { data, error } = await supabase
-        .from('restaurants')
+        .from('spots')
         .select('*')
         .order('created_at', { ascending: false });
 
@@ -61,7 +61,7 @@ const RestaurantVerificationManager = () => {
 
     try {
       const { error } = await supabase
-        .from('restaurants')
+        .from('spots')
         .update({
           verification_status: verificationStatus,
           verification_notes: verificationNotes,

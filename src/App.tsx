@@ -11,7 +11,6 @@ import AddRestaurant from "@/pages/AddRestaurant";
 import EditRestaurant from "@/pages/EditRestaurant";
 import Auth from "@/pages/Auth";
 import Dashboard from "@/pages/Dashboard";
-import RestaurantDashboard from "@/pages/RestaurantDashboard";
 import RestaurantOwnerDashboard from "@/pages/RestaurantOwnerDashboard";
 import RestaurantManagementDashboard from "@/pages/RestaurantManagementDashboard";
 import MenuManagementDashboard from "@/pages/MenuManagementDashboard";

@@ -43,7 +43,7 @@ const PostManager = () => {
   const fetchPosts = async () => {
     try {
       const { data: restaurantData } = await supabase
-        .from('restaurants')
+        .from('spots')
         .select('id')
         .eq('owner_id', user?.id)
         .single();
@@ -74,7 +74,7 @@ const PostManager = () => {
 
     try {
       const { data: restaurantData } = await supabase
-        .from('restaurants')
+        .from('spots')
         .select('id')
         .eq('owner_id', user?.id)
         .single();

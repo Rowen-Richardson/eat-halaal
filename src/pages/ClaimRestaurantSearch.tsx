@@ -74,7 +74,7 @@ const ClaimRestaurantSearch = () => {
     setLoading(true);
     try {
       let query = supabase
-        .from('restaurants')
+        .from('spots')
         .select('*')
         .eq('is_active', true);
       

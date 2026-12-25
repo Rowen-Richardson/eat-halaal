@@ -60,7 +60,7 @@ const AdminRestaurantManager = () => {
     try {
       setLoading(true);
       const { data, error } = await supabase
-        .from('restaurants')
+        .from('spots')
         .select('*')
         .order('name');
 

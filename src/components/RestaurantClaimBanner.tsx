@@ -27,7 +27,7 @@ const RestaurantClaimBanner = ({
     const checkApprovedClaim = async () => {
       try {
         const { data: claims, error } = await supabase
-          .from('restaurant_claims')
+          .from('claims')
           .select('status, halaal_certificate_expiry_date')
           .eq('restaurant_id', restaurantId)
           .eq('status', 'approved')
@@ -38,7 +38,7 @@ const RestaurantClaimBanner = ({
           
           // Get restaurant info for certification body
           const { data: restaurant } = await supabase
-            .from('restaurants')
+            .from('spots')
             .select('halaal_certificate_expiry_date')
             .eq('id', restaurantId)
             .single();

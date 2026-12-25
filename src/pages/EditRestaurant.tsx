@@ -42,7 +42,7 @@ const EditRestaurant = () => {
   const fetchRestaurant = async () => {
     try {
       const { data, error } = await supabase
-        .from('restaurants')
+        .from('spots')
         .select('*')
         .eq('id', id)
         .single();
@@ -79,7 +79,7 @@ const EditRestaurant = () => {
 
     try {
       const { error } = await supabase
-        .from('restaurants')
+        .from('spots')
         .update({
           name: restaurant.name,
           description: restaurant.description || null,

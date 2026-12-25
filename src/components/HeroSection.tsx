@@ -45,13 +45,13 @@ const HeroSection = () => {
     try {
       // Get total restaurants
       const { count: totalRestaurants } = await supabase
-        .from('restaurants')
+        .from('spots')
         .select('*', { count: 'exact', head: true })
         .eq('is_active', true);
 
       // Get halal certified restaurants
       const { count: halalCertified } = await supabase
-        .from('restaurants')
+        .from('spots')
         .select('*', { count: 'exact', head: true })
         .eq('is_active', true)
         .eq('is_halaal_certified', true);

@@ -89,7 +89,7 @@ const AdminClaimsManager = () => {
       setLoading(true);
       
       const { data: claimsData, error: claimsError } = await supabase
-        .from('restaurant_claims')
+        .from('claims')
         .select('*')
         .order('created_at', { ascending: false });
 
@@ -103,7 +103,7 @@ const AdminClaimsManager = () => {
         (claimsData || []).map(async (claim) => {
           try {
             const { data: restaurantData } = await supabase
-              .from('restaurants')
+              .from('spots')
               .select('name, address, city, province')
               .eq('id', claim.restaurant_id)
               .single();
@@ -139,7 +139,7 @@ const AdminClaimsManager = () => {
   const fetchUnclaimedRestaurants = async () => {
     try {
       const { data, error } = await supabase
-        .from('restaurants')
+        .from('spots')
         .select('id, name, address, city, province, owner_id, claim_status, is_verified')
         .order('name');
 
@@ -178,7 +178,7 @@ const AdminClaimsManager = () => {
 
       // Update claim status first
       const { error: claimError } = await supabase
-        .from('restaurant_claims')
+        .from('claims')
         .update({ 
           status: 'approved',
           reviewed_at: new Date().toISOString(),
@@ -208,7 +208,7 @@ const AdminClaimsManager = () => {
 
       // Update restaurant table
       const { data: restaurantUpdateData, error: restaurantError } = await supabase
-        .from('restaurants')
+        .from('spots')
         .update(updateData)
         .eq('id', claim.restaurant_id)
         .select('*');
@@ -256,7 +256,7 @@ const AdminClaimsManager = () => {
       const claim = claims.find(c => c.id === claimId);
       
       const { error } = await supabase
-        .from('restaurant_claims')
+        .from('claims')
         .update({ 
           status: 'rejected',
           rejection_reason: rejectionReason,
@@ -274,7 +274,7 @@ const AdminClaimsManager = () => {
       // IMPORTANT: Reset restaurant to unclaimed status so it can be claimed again
       if (claim?.restaurant_id) {
         const { error: restaurantError } = await supabase
-          .from('restaurants')
+          .from('spots')
           .update({
             claim_status: 'unclaimed',
             owner_id: null,
@@ -323,7 +323,7 @@ const AdminClaimsManager = () => {
       
       // Update claim status to revoked
       const { error: claimError } = await supabase
-        .from('restaurant_claims')
+        .from('claims')
         .update({ 
           status: 'revoked',
           reviewed_at: new Date().toISOString(),
@@ -340,7 +340,7 @@ const AdminClaimsManager = () => {
       // Reset restaurant to unclaimed status so it can be claimed again
       if (claim?.restaurant_id) {
         const { error: restaurantError } = await supabase
-          .from('restaurants')
+          .from('spots')
           .update({
             claim_status: 'unclaimed',
             owner_id: null,
@@ -396,7 +396,7 @@ const AdminClaimsManager = () => {
 
       // Reset restaurant to unclaimed status
       const { data: updateData, error: restaurantError } = await supabase
-        .from('restaurants')
+        .from('spots')
         .update({
           claim_status: 'unclaimed',
           owner_id: null,

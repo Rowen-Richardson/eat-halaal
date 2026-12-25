@@ -46,7 +46,7 @@ const NearMeButton = ({ onRestaurantsFound, className }: NearMeButtonProps) => {
       const radius = 0.09;
       
       const { data: restaurants, error } = await supabase
-        .from('restaurants')
+        .from('spots')
         .select('*')
         .eq('is_active', true)
         .gte('latitude', location.lat - radius)

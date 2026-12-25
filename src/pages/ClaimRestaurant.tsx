@@ -71,7 +71,7 @@ const ClaimRestaurant = () => {
       
       // Fetch restaurant
       const { data: restaurantData, error: restaurantError } = await supabase
-        .from('restaurants')
+        .from('spots')
         .select('*')
         .eq('id', id)
         .single();
@@ -86,7 +86,7 @@ const ClaimRestaurant = () => {
 
       // Check for existing claim
       const { data: claimData, error: claimError } = await supabase
-        .from('restaurant_claims')
+        .from('claims')
         .select('*')
         .eq('restaurant_id', id)
         .eq('user_id', user?.id)
@@ -215,7 +215,7 @@ const ClaimRestaurant = () => {
       if (existingClaim) {
         // Update existing claim
         const { error } = await supabase
-          .from('restaurant_claims')
+          .from('claims')
           .update({
             ...submitData,
             status: 'pending',
@@ -231,7 +231,7 @@ const ClaimRestaurant = () => {
       } else {
         // Create new claim
         const { error } = await supabase
-          .from('restaurant_claims')
+          .from('claims')
           .insert({
             restaurant_id: id,
             user_id: user.id,
@@ -247,7 +247,7 @@ const ClaimRestaurant = () => {
 
       // Update restaurant claim status
       const { error: updateError } = await supabase
-        .from('restaurants')
+        .from('spots')
         .update({ claim_status: 'pending' })
         .eq('id', id);
 

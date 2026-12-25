@@ -50,7 +50,7 @@ const RestaurantAnalytics = () => {
     try {
       // Check for claimed restaurant first
       const { data: claimData } = await supabase
-        .from('restaurant_claims')
+        .from('claims')
         .select('*, restaurants(*)')
         .eq('user_id', user.id)
         .eq('status', 'approved')
@@ -63,7 +63,7 @@ const RestaurantAnalytics = () => {
 
       // Otherwise check owned restaurant
       const { data: restaurantData } = await supabase
-        .from('restaurants')
+        .from('spots')
         .select('*')
         .eq('owner_id', user.id)
         .maybeSingle();

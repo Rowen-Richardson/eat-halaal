@@ -52,7 +52,7 @@ const AdminPanel = () => {
 
       // Fetch restaurants
       const { data: restaurantsData } = await supabase
-        .from('restaurants')
+        .from('spots')
         .select('*')
         .order('name');
 

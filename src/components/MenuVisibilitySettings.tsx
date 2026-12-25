@@ -43,7 +43,7 @@ const MenuVisibilitySettings = ({ restaurantId }: MenuVisibilitySettingsProps) =
   const fetchSettings = async () => {
     try {
       const { data, error } = await supabase
-        .from('restaurants')
+        .from('spots')
         .select('menu_sections_visibility')
         .eq('id', restaurantId)
         .single();
@@ -68,7 +68,7 @@ const MenuVisibilitySettings = ({ restaurantId }: MenuVisibilitySettingsProps) =
     setSaving(true);
     try {
       const { error } = await supabase
-        .from('restaurants')
+        .from('spots')
         .update({ menu_sections_visibility: settings as any })
         .eq('id', restaurantId);
 

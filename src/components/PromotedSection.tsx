@@ -43,7 +43,7 @@ const PromotedSection = () => {
         const restaurantIds = promotionsData.map(p => p.restaurant_id);
         
         const { data, error } = await supabase
-          .from('restaurants')
+          .from('spots')
           .select('id, name, city, province, cuisine_type, average_rating, total_reviews, description, claim_status, is_halaal_certified')
           .eq('is_active', true)
           .in('id', restaurantIds)

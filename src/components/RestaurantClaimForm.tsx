@@ -63,7 +63,7 @@ const RestaurantClaimForm = () => {
 
       // First, update the restaurant status to "pending"
       const { error: restaurantUpdateError } = await supabase
-        .from('restaurants')
+        .from('spots')
         .update({ claim_status: 'pending' })
         .eq('id', restaurantId);
 
@@ -92,7 +92,7 @@ const RestaurantClaimForm = () => {
       console.log('Submitting claim data:', claimData);
 
       const { error: claimError } = await supabase
-        .from('restaurant_claims')
+        .from('claims')
         .insert([claimData]);
 
       if (claimError) {
@@ -100,7 +100,7 @@ const RestaurantClaimForm = () => {
         
         // If claim submission fails, revert restaurant status back to unclaimed
         await supabase
-          .from('restaurants')
+          .from('spots')
           .update({ claim_status: 'unclaimed' })
           .eq('id', restaurantId);
         

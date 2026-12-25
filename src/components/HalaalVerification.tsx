@@ -74,7 +74,7 @@ const HalaalVerification = ({
       // For now, we'll just update the restaurant with a placeholder URL
       // In a real implementation, you'd upload to Supabase Storage first
       const { error } = await supabase
-        .from('restaurants')
+        .from('spots')
         .update({
           halaal_certificate_image_url: fileName,
           verification_status: 'pending'

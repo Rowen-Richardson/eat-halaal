@@ -42,7 +42,7 @@ const RestaurantHomeTab = ({ restaurant }: RestaurantHomeTabProps) => {
       startOfMonth.setHours(0, 0, 0, 0);
 
       const { data: analyticsData } = await supabase
-        .from('restaurant_analytics')
+        .from('spot_analytics')
         .select('views, profile_visits')
         .eq('restaurant_id', restaurant.id)
         .gte('date', startOfMonth.toISOString());

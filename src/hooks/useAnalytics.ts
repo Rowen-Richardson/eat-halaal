@@ -32,7 +32,7 @@ export const useAnalytics = (restaurantId: string, days: number = 30) => {
       startDate.setDate(endDate.getDate() - days);
 
       const { data: analyticsData, error } = await supabase
-        .from('restaurant_analytics')
+        .from('spot_analytics')
         .select('*')
         .eq('restaurant_id', restaurantId)
         .gte('date', startDate.toISOString().split('T')[0])

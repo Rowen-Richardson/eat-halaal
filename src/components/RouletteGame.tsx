@@ -29,7 +29,7 @@ const RouletteGame = () => {
     try {
       // Fetch random restaurant
       const { data, error } = await supabase
-        .from('restaurants')
+        .from('spots')
         .select('id, name, address, city, cuisine_type, average_rating, total_reviews')
         .eq('is_active', true)
         .limit(50);

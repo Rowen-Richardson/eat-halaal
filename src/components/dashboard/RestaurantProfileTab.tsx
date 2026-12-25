@@ -59,7 +59,7 @@ const RestaurantProfileTab = ({ restaurant }: RestaurantProfileTabProps) => {
     setSaving(true);
     try {
       const { error } = await supabase
-        .from('restaurants')
+        .from('spots')
         .update({
           name: formData.name,
           description: formData.description,

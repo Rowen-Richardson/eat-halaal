@@ -31,7 +31,7 @@ export const checkForDuplicateRestaurant = async (
 
     // First, get all restaurants in the same city and province
     const { data: restaurants, error } = await supabase
-      .from('restaurants')
+      .from('spots')
       .select('id, name, address, city, province')
       .eq('is_active', true)
       .ilike('city', normalizedCity)

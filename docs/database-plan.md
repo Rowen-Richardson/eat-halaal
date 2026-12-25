@@ -179,6 +179,43 @@ At minimum, review/change these files (and their imported/shared helpers):
    self-assign admin/owner/staff roles. Test role assignment, claim approval,
    owner/staff access, RLS, and storage paths.
 
+## Google Places
+
+- The existing app invokes the `google-places-search` Edge Function from
+  `src/components/GooglePlacesSearch.tsx`.
+- Keep Google Places server-side: the function should receive provider secrets
+  from Supabase secrets/environment and should not expose a Google API key to
+  the browser.
+- The plan is to use provider place identity/search results for place
+  discovery and duplicate detection, then persist canonical app records in
+  `spots` only after application validation.
+- Store only provider identifiers and fields needed for provenance; do not copy
+  restricted/provider-incompatible content or credentials.
+- Document provider quota/rate-limit behavior and Edge Function logging
+  without logging addresses, contact details, or API keys unnecessarily.
+- Add Google Places integration tests around the Edge Function response
+  boundary and app duplicate/place-selection flows once 006+ schema work is
+  applied locally.
+
+## 006 app compatibility and feature migration
+
+Migration `202612250006_app_compat_and_features.sql` adds redesigned-schema
+support for kept app features and incremental compatibility:
+
+- restaurant details and `price_range` on `spots` (no editable verification or
+  certification column);
+- `menu_items`, `promotions`, `staff`, `promotion_analytics`,
+  `spot_analytics`, `notifications`, `saved_searches`, and
+  `roulette_history`;
+- private `ownership-documents` and `certificates` buckets; public media/avatar
+  buckets may be narrowed later by storage policies;
+- database-triggered points for review and visit inserts;
+- compatibility identifiers for the incremental main-app remap to
+  `spots`, `claims`, `want_to_go`, `likes`, `follows`, `spot_analytics`, and
+  `staff`.
+
+It does not add tips or subscriptions until payment processing is chosen.
+
 ## Believed unused inventory
 
 Nothing in this list is to be deleted.

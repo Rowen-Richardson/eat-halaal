@@ -62,7 +62,7 @@ const MyReviews = () => {
       const reviewsWithLikes = await Promise.all(
         (reviewsData || []).map(async (review) => {
           const { data: likes } = await supabase
-            .from('review_likes')
+            .from('likes')
             .select('id')
             .eq('review_id', review.id);
 

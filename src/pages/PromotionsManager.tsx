@@ -67,7 +67,7 @@ const PromotionsManager = () => {
 
     try {
       const { data: restaurantData, error } = await supabase
-        .from('restaurants')
+        .from('spots')
         .select('id')
         .eq('owner_id', user.id)
         .maybeSingle();
