@@ -16,13 +16,44 @@ export default function AuthPage() {
   const [message, setMessage] = useState("");
   const supabase = createClient();
 
+  async function routeAfterSignIn() {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+    const { data: roles } = await supabase.from("user_roles").select("role").eq("user_id", user.id);
+    const roleNames = roles?.map((row) => row.role) ?? [];
+    if (roleNames.includes("admin")) {
+      router.push("/admin");
+      router.refresh();
+      return;
+    }
+    if (roleNames.includes("staff")) {
+      router.push("/staff");
+      router.refresh();
+      return;
+    }
+    const { data: profile } = await supabase.from("profiles").select("onboarding_complete").eq("id", user.id).maybeSingle();
+    if (!profile?.onboarding_complete) {
+      router.push("/onboarding");
+      router.refresh();
+      return;
+    }
+    if (roleNames.includes("owner")) {
+      const { data: restaurant } = await supabase.from("spots").select("id").eq("claimed_by", user.id).limit(1).maybeSingle();
+      router.push(restaurant ? `/spots/${restaurant.id}` : "/claim");
+      router.refresh();
+      return;
+    }
+    router.push("/");
+    router.refresh();
+  }
+
   async function submit(event: FormEvent) {
     event.preventDefault();
     setMessage("");
     if (mode === "sign-in") {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) setMessage(error.message);
-      else { router.push("/"); router.refresh(); }
+      else await routeAfterSignIn();
     } else if (mode === "sign-up") {
       const { error } = await supabase.auth.signUp({
         email,

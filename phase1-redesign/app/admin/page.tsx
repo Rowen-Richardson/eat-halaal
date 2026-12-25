@@ -4,8 +4,8 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
-type ClaimRow = { id: string; status: string; contact_name: string; position: string; phone: string; spots: { name: string }[] | null };
-type CertificateRow = { id: string; status: string; certifier: string; expiry_date: string; document_path: string; spots: { name: string }[] | null };
+type ClaimRow = { id: string; status: string; contact_name: string; position: string; phone: string; spots: { name: string } | null };
+type CertificateRow = { id: string; status: string; certifier: string; expiry_date: string; document_path: string; spots: { name: string } | null };
 type ReportRow = { id: string; reason: string };
 
 export default function AdminPage() {
@@ -14,9 +14,10 @@ export default function AdminPage() {
   const [claims, setClaims] = useState<ClaimRow[]>([]);
   const [certificates, setCertificates] = useState<CertificateRow[]>([]);
   const [reports, setReports] = useState<ReportRow[]>([]);
-  const [userId, setUserId] = useState("");
+  const [email, setEmail] = useState("");
   const [role, setRole] = useState("staff");
   const [message, setMessage] = useState("");
+  const [certificateUrls, setCertificateUrls] = useState<Record<string, string>>({});
 
   async function load() {
     const { data: { user } } = await supabase.auth.getUser();
@@ -28,9 +29,19 @@ export default function AdminPage() {
       supabase.from("certificates").select("id,status,certifier,expiry_date,document_path,spots(name)").eq("status", "pending"),
       supabase.from("reports").select("*").eq("status", "open"),
     ]);
-    setClaims((claimData.data ?? []) as ClaimRow[]);
-    setCertificates((certificateData.data ?? []) as CertificateRow[]);
+    if (claimData.error) setMessage(claimData.error.message);
+    if (certificateData.error) setMessage(certificateData.error.message);
+    if (reportData.error) setMessage(reportData.error.message);
+    setClaims((claimData.data ?? []) as unknown as ClaimRow[]);
+    setCertificates((certificateData.data ?? []) as unknown as CertificateRow[]);
     setReports((reportData.data ?? []) as ReportRow[]);
+    const urls: Record<string, string> = {};
+    for (const certificate of (certificateData.data ?? []) as unknown as CertificateRow[]) {
+      const { data, error } = await supabase.storage.from("certificates").createSignedUrl(certificate.document_path, 300);
+      if (error) setMessage(error.message);
+      if (data?.signedUrl) urls[certificate.id] = data.signedUrl;
+    }
+    setCertificateUrls(urls);
   }
 
   useEffect(() => {
@@ -44,27 +55,39 @@ export default function AdminPage() {
         supabase.from("certificates").select("id,status,certifier,expiry_date,document_path,spots(name)").eq("status", "pending"),
         supabase.from("reports").select("*").eq("status", "open"),
       ]);
-      setClaims((claimData.data ?? []) as ClaimRow[]);
-      setCertificates((certificateData.data ?? []) as CertificateRow[]);
+      if (claimData.error) setMessage(claimData.error.message);
+      if (certificateData.error) setMessage(certificateData.error.message);
+      if (reportData.error) setMessage(reportData.error.message);
+      setClaims((claimData.data ?? []) as unknown as ClaimRow[]);
+      setCertificates((certificateData.data ?? []) as unknown as CertificateRow[]);
       setReports((reportData.data ?? []) as ReportRow[]);
+      const urls: Record<string, string> = {};
+      for (const certificate of (certificateData.data ?? []) as unknown as CertificateRow[]) {
+        const { data, error } = await supabase.storage.from("certificates").createSignedUrl(certificate.document_path, 300);
+        if (error) setMessage(error.message);
+        if (data?.signedUrl) urls[certificate.id] = data.signedUrl;
+      }
+      setCertificateUrls(urls);
     }
     void initialize();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function approveClaim(id: string, action: "approve" | "reject") {
-    await supabase.rpc(action === "approve" ? "approve_claim" : "reject_claim", { p_claim_id: id });
+    const { error } = await supabase.rpc(action === "approve" ? "approve_claim" : "reject_claim", { p_claim_id: id });
+    if (error) { setMessage(error.message); return; }
     await load();
   }
 
   async function approveCertificate(id: string, action: "approve" | "reject") {
-    await supabase.rpc(action === "approve" ? "approve_certificate" : "reject_certificate", { p_certificate_id: id });
+    const { error } = await supabase.rpc(action === "approve" ? "approve_certificate" : "reject_certificate", { p_certificate_id: id });
+    if (error) { setMessage(error.message); return; }
     await load();
   }
 
-  async function assignRole() {
-    const { error } = await supabase.rpc("assign_user_role", { p_user_id: userId, p_role: role });
-    setMessage(error ? error.message : "Role assigned.");
+  async function changeRole(grant: boolean) {
+    const { error } = await supabase.rpc("admin_set_role_by_email", { p_email: email, p_role: role, p_grant: grant });
+    setMessage(error ? error.message : grant ? "Role assigned." : "Role removed.");
   }
 
   return (
@@ -72,7 +95,7 @@ export default function AdminPage() {
       <h1>Admin</h1>
       <section><h2>Claims</h2>{claims.map((claim) => (
         <article key={claim.id}>
-          <h3>{claim.spots?.[0]?.name}</h3>
+          <h3>{claim.spots?.name}</h3>
           <p>{claim.contact_name} · {claim.position} · {claim.phone}</p>
           <button onClick={() => approveClaim(claim.id, "approve")}>Approve</button>
           <button onClick={() => approveClaim(claim.id, "reject")}>Reject</button>
@@ -80,17 +103,19 @@ export default function AdminPage() {
       ))}</section>
       <section><h2>Certificates</h2>{certificates.map((certificate) => (
         <article key={certificate.id}>
-          <h3>{certificate.spots?.[0]?.name} · {certificate.certifier}</h3>
+          <h3>{certificate.spots?.name} · {certificate.certifier}</h3>
           <p>Expires {certificate.expiry_date}</p>
+          {certificateUrls[certificate.id] && <a href={certificateUrls[certificate.id]} target="_blank" rel="noreferrer">Open certificate</a>}
           <button onClick={() => approveCertificate(certificate.id, "approve")}>Approve</button>
           <button onClick={() => approveCertificate(certificate.id, "reject")}>Reject</button>
         </article>
       ))}</section>
       <section><h2>Reports</h2>{reports.map((report) => <article key={report.id}><p>{report.reason}</p></article>)}</section>
       <section><h2>Assign staff or admin</h2>
-        <label>User ID<input value={userId} onChange={(event) => setUserId(event.target.value)} /></label>
+        <label>Email<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} /></label>
         <select value={role} onChange={(event) => setRole(event.target.value)}><option value="staff">Staff</option><option value="admin">Admin</option></select>
-        <button onClick={assignRole}>Assign role</button>
+        <button onClick={() => changeRole(true)}>Assign role</button>
+        <button onClick={() => changeRole(false)}>Remove role</button>
         {message && <p role="status">{message}</p>}
       </section>
     </main>

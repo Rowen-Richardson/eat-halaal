@@ -10,6 +10,7 @@ export default function StaffPage() {
   const router = useRouter();
   const supabase = createClient();
   const [reports, setReports] = useState<ReportRow[]>([]);
+  const [message, setMessage] = useState("");
 
   useEffect(() => {
     async function load() {
@@ -25,13 +26,18 @@ export default function StaffPage() {
   }, [router]);
 
   async function handle(id: string, status: "resolved" | "dismissed") {
-    await supabase.from("reports").update({ status }).eq("id", id);
+    const { error } = await supabase.from("reports").update({ status }).eq("id", id);
+    if (error) {
+      setMessage(error.message);
+      return;
+    }
     setReports((current) => current.filter((report) => report.id !== id));
   }
 
   return (
     <main className="staff-page">
       <h1>Reports</h1>
+      {message && <p role="status">{message}</p>}
       {reports.map((report) => (
         <article key={report.id}>
           <p>{report.reason}</p>

@@ -14,6 +14,9 @@ a { color: inherit; }
 button, input, textarea { font: inherit; }
 button { cursor: pointer; }
 .site-footer { border-top: 1px solid #aaa; margin: 3rem 4vw 0; padding: 2rem 0; display: flex; justify-content: space-between; gap: 2rem; }
+.site-header { min-height: 64px; padding: 0 4vw; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #aaa; }
+.site-header a { text-decoration: none; font-weight: 700; }
+.site-header-wordmark { font-family: Oswald, sans-serif; letter-spacing: .2em; text-transform: uppercase; }
 .site-footer p { margin: 0; font-family: Oswald, sans-serif; letter-spacing: .2em; }
 .site-footer nav { display: flex; flex-wrap: wrap; gap: 1.5rem; align-items: center; }
 .site-footer nav a { text-decoration: none; }
