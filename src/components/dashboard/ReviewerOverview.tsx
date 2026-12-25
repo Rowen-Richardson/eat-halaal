@@ -64,9 +64,9 @@ const ReviewerOverview = () => {
 
       // Get restaurants added by user
       const { data: restaurants, error: restaurantsError } = await supabase
-        .from('spots')
+        .from('spots_with_verification')
         .select('id')
-        .eq('owner_id', user?.id);
+        .eq('claimed_by', user?.id);
 
       if (restaurantsError) throw restaurantsError;
 
@@ -80,8 +80,8 @@ const ReviewerOverview = () => {
       if (nextLevel) {
         const currentLevelPoints = levels[currentLevelIndex].pointsRequired;
         const nextLevelPoints = nextLevel.pointsRequired;
-        levelProgress = ((profile.level_points - currentLevelPoints) / (nextLevelPoints - currentLevelPoints)) * 100;
-        pointsToNext = nextLevelPoints - profile.level_points;
+        levelProgress = ((profile.points - currentLevelPoints) / (nextLevelPoints - currentLevelPoints)) * 100;
+        pointsToNext = nextLevelPoints - profile.points;
       }
 
       setStats({
@@ -92,7 +92,7 @@ const ReviewerOverview = () => {
         levelProgress: Math.min(Math.max(levelProgress, 0), 100),
         nextLevel: nextLevel?.name || '',
         pointsToNext: Math.max(pointsToNext, 0),
-        totalPoints: profile.level_points || 0
+        totalPoints: profile.points || 0
       });
     } catch (error) {
       console.error('Error fetching reviewer stats:', error);

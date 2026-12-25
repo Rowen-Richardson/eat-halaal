@@ -5,7 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { BarChart3, TrendingUp, Eye, Users } from 'lucide-react';
 
 interface AnalyticsManagerProps {
-  restaurant: any;
+  spot: any;
   analyticsData: any[];
   hasFeature: (feature: string) => boolean;
 }

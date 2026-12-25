@@ -5,7 +5,7 @@ interface StatsSectionProps {
   analyticsLoading: boolean;
   getTotalViews: () => number;
   getTotalEngagement: () => number;
-  restaurant: {
+  spot: {
     average_rating?: number;
     total_reviews?: number;
   } | null;

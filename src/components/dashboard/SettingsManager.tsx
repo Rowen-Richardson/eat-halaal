@@ -8,7 +8,7 @@ import { Switch } from '@/components/ui/switch';
 import { Settings, Bell, Link, Trash2 } from 'lucide-react';
 
 interface SettingsManagerProps {
-  restaurant: any;
+  spot: any;
 }
 
 const SettingsManager = ({ restaurant }: SettingsManagerProps) => {
@@ -31,7 +31,7 @@ const SettingsManager = ({ restaurant }: SettingsManagerProps) => {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>Business Email</Label>
-              <Input placeholder="business@restaurant.com" />
+              <Input placeholder="business@spot.com" />
             </div>
             <div className="space-y-2">
               <Label>Contact Person</Label>

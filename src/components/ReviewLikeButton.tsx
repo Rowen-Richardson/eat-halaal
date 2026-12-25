@@ -24,13 +24,16 @@ const ReviewLikeButton = ({ reviewId, className = '' }: ReviewLikeButtonProps) =
     if (!user || !reviewId) return;
 
     try {
-      const { data, error } = await supabase.rpc('user_liked_review', {
-        review_uuid: reviewId,
-        user_uuid: user.id
-      });
+      const { data, error } = await supabase
+        .from('likes')
+        .select('user_id')
+        .eq('user_id', user.id)
+        .eq('target_type', 'review')
+        .eq('target_id', reviewId)
+        .maybeSingle();
 
       if (error) throw error;
-      setIsLiked(data || false);
+      setIsLiked(!!data);
     } catch (error) {
       console.error('Error fetching like status:', error);
     }
@@ -52,7 +55,8 @@ const ReviewLikeButton = ({ reviewId, className = '' }: ReviewLikeButtonProps) =
           .from('likes')
           .delete()
           .eq('user_id', user.id)
-          .eq('review_id', reviewId);
+          .eq('target_type', 'review')
+          .eq('target_id', reviewId);
 
         if (error) throw error;
         setIsLiked(false);
@@ -62,7 +66,8 @@ const ReviewLikeButton = ({ reviewId, className = '' }: ReviewLikeButtonProps) =
           .from('likes')
           .insert({
             user_id: user.id,
-            review_id: reviewId
+            target_type: 'review',
+            target_id: reviewId
           });
 
         if (error) throw error;

@@ -16,10 +16,10 @@ interface Review {
   created_at: string;
   user: {
     id: string;
-    full_name: string;
+    display_name: string;
     avatar_url?: string;
   };
-  restaurant: {
+  spot: {
     id: string;
     name: string;
     city: string;
@@ -47,8 +47,8 @@ const RecentReviews = () => {
           rating,
           photos,
           created_at,
-          user:profiles!reviews_user_id_fkey(id, full_name, avatar_url),
-          restaurant:restaurants(id, name, city, cuisine_type)
+          user:profiles!reviews_user_id_fkey(id, display_name, avatar_url),
+          spot:spots(id, name, city, cuisine_type)
         `)
         .order('created_at', { ascending: false })
         .limit(3);
@@ -61,7 +61,7 @@ const RecentReviews = () => {
           const { data: likesData } = await supabase
             .from('likes')
             .select('user_id')
-            .eq('review_id', review.id);
+            .eq('target_type', 'review').eq('target_id', review.id);
 
           return {
             ...review,
@@ -113,10 +113,10 @@ const RecentReviews = () => {
                 <div className="flex items-start justify-between mb-4">
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-full bg-gradient-to-r from-green-400 to-amber-400 flex items-center justify-center text-white font-semibold">
-                      {review.user.full_name?.[0] || 'U'}
+                      {review.user.display_name?.[0] || 'U'}
                     </div>
                     <div>
-                      <p className="font-medium text-sm">{review.user.full_name}</p>
+                      <p className="font-medium text-sm">{review.user.display_name}</p>
                       <p className="text-xs text-gray-500">
                         {formatDistanceToNow(new Date(review.created_at), { addSuffix: true })}
                       </p>
@@ -136,13 +136,13 @@ const RecentReviews = () => {
 
                 {/* Restaurant Link */}
                 <Link 
-                  to={`/restaurant/${review.restaurant.id}`}
+                  to={`/restaurant/${review.spot.id}`}
                   className="block mb-3"
                 >
                   <h3 className="font-semibold text-green-600 hover:text-green-700 line-clamp-1">
-                    {review.restaurant.name}
+                    {review.spot.name}
                   </h3>
-                  <p className="text-sm text-gray-500">{review.restaurant.city}</p>
+                  <p className="text-sm text-gray-500">{review.spot.city}</p>
                 </Link>
 
                 {/* Review Title */}
@@ -153,9 +153,9 @@ const RecentReviews = () => {
                 )}
 
                 {/* Review Content */}
-                {review.content && (
+                {review.body && (
                   <p className="text-gray-700 text-sm mb-3 line-clamp-3">
-                    {review.content}
+                    {review.body}
                   </p>
                 )}
 
@@ -190,9 +190,9 @@ const RecentReviews = () => {
                       {review.likes_count}
                     </span>
                   </div>
-                  {review.restaurant.cuisine_type && (
+                  {review.spot.cuisine_type && (
                     <Badge variant="outline" className="text-xs">
-                      {formatCuisineTypes(review.restaurant.cuisine_type)}
+                      {formatCuisineTypes(review.spot.cuisine_type)}
                     </Badge>
                   )}
                 </div>

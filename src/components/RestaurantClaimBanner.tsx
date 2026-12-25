@@ -29,7 +29,7 @@ const RestaurantClaimBanner = ({
         const { data: claims, error } = await supabase
           .from('claims')
           .select('status, halaal_certificate_expiry_date')
-          .eq('restaurant_id', restaurantId)
+          .eq('spot_id', restaurantId)
           .eq('status', 'approved')
           .single();
 
@@ -38,15 +38,15 @@ const RestaurantClaimBanner = ({
           
           // Get restaurant info for certification body
           const { data: restaurant } = await supabase
-            .from('spots')
+            .from('spots_with_verification')
             .select('halaal_certificate_expiry_date')
             .eq('id', restaurantId)
             .single();
 
-          if (restaurant && restaurant.halaal_certificate_expiry_date) {
+          if (restaurant && spot.halaal_certificate_expiry_date) {
             setCertificationInfo({
               body: 'SANHA', // Default to SANHA, could be made dynamic
-              expiryDate: restaurant.halaal_certificate_expiry_date
+              expiryDate: spot.halaal_certificate_expiry_date
             });
           }
         }

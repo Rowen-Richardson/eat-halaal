@@ -22,8 +22,8 @@ interface Restaurant {
   total_reviews: number;
   is_halaal_certified: boolean;
   is_verified: boolean;
-  claim_status: string;
-  owner_id?: string;
+  listing_status: string;
+  claimed_by?: string;
   phone: string;
   email: string;
   website: string;
@@ -66,7 +66,7 @@ const Restaurants = () => {
     setLoading(true);
     try {
       let query = supabase
-        .from('spots')
+        .from('spots_with_verification')
         .select('*')
         .eq('is_active', true);
 
@@ -110,24 +110,24 @@ const Restaurants = () => {
       const { data, error } = await query.order('average_rating', { ascending: false });
 
       if (error) throw error;
-      
+
       console.log('Fetched restaurants:', data);
-      
+
       let filteredRestaurants = data || [];
-      
+
       // Apply claimable filter on client side for better control
       if (activeFilters.showClaimableOnly) {
         console.log('Applying claimable filter client-side');
-        filteredRestaurants = filteredRestaurants.filter(restaurant => 
-          restaurant.claim_status === 'unclaimed' || 
-          restaurant.claim_status === 'rejected' ||
-          (!restaurant.owner_id && !['verified', 'approved', 'pending'].includes(restaurant.claim_status))
+        filteredRestaurants = filteredRestaurants.filter(restaurant =>
+          spot.listing_status === 'unclaimed' ||
+          spot.listing_status === 'rejected' ||
+          (!spot.claimed_by && !['verified', 'approved', 'pending'].includes(spot.listing_status))
         );
         console.log('Filtered claimable restaurants:', filteredRestaurants);
       }
-      
-      console.log('Restaurants with rejected claim status:', filteredRestaurants.filter(r => r.claim_status === 'rejected'));
-      
+
+      console.log('Restaurants with rejected claim status:', filteredRestaurants.filter(r => r.listing_status === 'rejected'));
+
       setRestaurants(filteredRestaurants);
     } catch (error) {
       console.error('Error fetching restaurants:', error);
@@ -146,10 +146,10 @@ const Restaurants = () => {
       toast.error('No restaurants available for random selection');
       return;
     }
-    
+
     const randomIndex = Math.floor(Math.random() * restaurants.length);
     const randomRestaurant = restaurants[randomIndex];
-    
+
     toast.success(`How about trying ${randomRestaurant.name}?`, {
       description: `${randomRestaurant.address}, ${randomRestaurant.city}`,
       action: {
@@ -162,15 +162,15 @@ const Restaurants = () => {
   return (
     <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-amber-50">
       <Header />
-      
+
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="flex flex-col lg:flex-row gap-8">
           {/* Sidebar */}
           <div className="lg:w-1/3 space-y-6">
             <AdvancedSearch onSearch={handleSearch} initialFilters={filters} />
-            
+
             {/* Random Restaurant Button */}
-            <Button 
+            <Button
               onClick={handleRandomRestaurant}
               className="w-full bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70 text-white shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105 py-4"
               size="lg"
@@ -203,12 +203,12 @@ const Restaurants = () => {
             ) : restaurants.length === 0 ? (
               <div className="text-center py-12">
                 <p className="text-gray-500 text-lg">
-                  {filters.showClaimableOnly 
+                  {filters.showClaimableOnly
                     ? 'No claimable restaurants found matching your criteria.'
                     : 'No restaurants found matching your criteria.'
                   }
                 </p>
-                <Button 
+                <Button
                   onClick={() => handleSearch({
                     searchTerm: '',
                     city: '',
@@ -228,7 +228,7 @@ const Restaurants = () => {
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {restaurants.map((restaurant) => (
-                  <RestaurantCard key={restaurant.id} restaurant={restaurant} />
+                  <RestaurantCard key={spot.id} restaurant={restaurant} />
                 ))}
               </div>
             )}

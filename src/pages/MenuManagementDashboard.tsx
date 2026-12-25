@@ -24,7 +24,7 @@ interface MenuItem {
   is_available: boolean;
   allergens?: string[];
   image_url?: string;
-  restaurant_id: string;
+  spot_id: string;
   view_count: number;
   created_at: string;
   updated_at: string;
@@ -73,7 +73,7 @@ const MenuManagementDashboard = () => {
       // Check for approved restaurant claims
       const { data: approvedClaims, error: claimsError } = await supabase
         .from('claims')
-        .select('restaurants(id, name)')
+        .select('spots(id, name)')
         .eq('user_id', user?.id)
         .eq('status', 'approved');
 
@@ -81,15 +81,15 @@ const MenuManagementDashboard = () => {
 
       // Check for owned restaurants
       const { data: ownedRestaurants, error: ownedError } = await supabase
-        .from('spots')
+        .from('spots_with_verification')
         .select('id, name')
-        .eq('owner_id', user?.id);
+        .eq('claimed_by', user?.id);
 
       if (ownedError) throw ownedError;
 
       const allRestaurants = [
         ...(ownedRestaurants || []),
-        ...(approvedClaims?.map(claim => claim.restaurants).filter(Boolean) || [])
+        ...(approvedClaims?.map(claim => claim.spots).filter(Boolean) || [])
       ];
 
       // Remove duplicates based on ID
@@ -117,7 +117,7 @@ const MenuManagementDashboard = () => {
       const { data, error } = await supabase
         .from('menu_items')
         .select('*')
-        .eq('restaurant_id', selectedRestaurant)
+        .eq('spot_id', selectedRestaurant)
         .order('category', { ascending: true })
         .order('name', { ascending: true });
 
@@ -162,7 +162,7 @@ const MenuManagementDashboard = () => {
         is_available: formData.is_available,
         allergens: formData.allergens,
         image_url: formData.image_url || null,
-        restaurant_id: selectedRestaurant
+        spot_id: selectedRestaurant
       };
 
       if (editingItem) {
@@ -458,8 +458,8 @@ const MenuManagementDashboard = () => {
               </SelectTrigger>
               <SelectContent>
                 {restaurants.map(restaurant => (
-                  <SelectItem key={restaurant.id} value={restaurant.id}>
-                    {restaurant.name}
+                  <SelectItem key={spot.id} value={spot.id}>
+                    {spot.name}
                   </SelectItem>
                 ))}
               </SelectContent>

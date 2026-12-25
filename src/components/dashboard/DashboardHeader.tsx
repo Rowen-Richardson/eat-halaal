@@ -14,12 +14,12 @@ interface DashboardHeaderProps {
 }
 
 interface Profile {
-  full_name: string | null;
+  display_name: string | null;
   first_name: string | null;
   surname: string | null;
   avatar_url: string | null;
   current_level: string | null;
-  level_points: number | null;
+  points: number | null;
 }
 
 const DashboardHeader = ({ user, isAdmin }: DashboardHeaderProps) => {
@@ -35,7 +35,7 @@ const DashboardHeader = ({ user, isAdmin }: DashboardHeaderProps) => {
     try {
       const { data, error } = await supabase
         .from('profiles')
-        .select('full_name, first_name, surname, avatar_url, current_level, level_points')
+        .select('display_name, first_name, surname, avatar_url, current_level, points')
         .eq('id', user.id)
         .single();
 
@@ -61,8 +61,8 @@ const DashboardHeader = ({ user, isAdmin }: DashboardHeaderProps) => {
     if (profile?.first_name && profile?.surname) {
       return `${profile.first_name} ${profile.surname}`;
     }
-    if (profile?.full_name) {
-      return profile.full_name;
+    if (profile?.display_name) {
+      return profile.display_name;
     }
     return 'Food Lover';
   };
@@ -71,8 +71,8 @@ const DashboardHeader = ({ user, isAdmin }: DashboardHeaderProps) => {
     if (profile?.first_name) {
       return profile.first_name.charAt(0);
     }
-    if (profile?.full_name) {
-      return profile.full_name.charAt(0);
+    if (profile?.display_name) {
+      return profile.display_name.charAt(0);
     }
     return user.email?.charAt(0) || '👤';
   };
@@ -95,7 +95,7 @@ const DashboardHeader = ({ user, isAdmin }: DashboardHeaderProps) => {
               </h1>
               <div className="flex items-center gap-2 mt-1">
                 <Badge className={getLevelBadgeColor(profile?.current_level || 'Foodie')}>
-                  {profile?.current_level || 'Foodie'} • {profile?.level_points || 0} XP
+                  {profile?.current_level || 'Foodie'} • {profile?.points || 0} XP
                 </Badge>
                 {isAdmin && (
                   <Badge className="bg-green-100 text-green-800 flex items-center gap-1">

@@ -28,7 +28,7 @@ const ClaimRestaurant = () => {
   const [loading, setLoading] = useState(true);
   const [claiming, setClaiming] = useState(false);
   const [uploadingFiles, setUploadingFiles] = useState(false);
-  
+
   const [claimData, setClaimData] = useState({
     business_email: '',
     business_phone: '',
@@ -68,10 +68,10 @@ const ClaimRestaurant = () => {
   const fetchRestaurantAndClaim = async () => {
     try {
       console.log('Fetching restaurant with id:', id);
-      
+
       // Fetch restaurant
       const { data: restaurantData, error: restaurantError } = await supabase
-        .from('spots')
+        .from('spots_with_verification')
         .select('*')
         .eq('id', id)
         .single();
@@ -80,7 +80,7 @@ const ClaimRestaurant = () => {
         console.error('Restaurant error:', restaurantError);
         throw restaurantError;
       }
-      
+
       console.log('Restaurant data:', restaurantData);
       setRestaurant(restaurantData);
 
@@ -88,7 +88,7 @@ const ClaimRestaurant = () => {
       const { data: claimData, error: claimError } = await supabase
         .from('claims')
         .select('*')
-        .eq('restaurant_id', id)
+        .eq('spot_id', id)
         .eq('user_id', user?.id)
         .maybeSingle();
 
@@ -128,7 +128,7 @@ const ClaimRestaurant = () => {
 
   const uploadFileToStorage = async (file: File, bucket: string, path: string): Promise<string> => {
     console.log('Uploading file:', file.name, 'to bucket:', bucket, 'path:', path);
-    
+
     const { data, error } = await supabase.storage
       .from(bucket)
       .upload(path, file, {
@@ -153,7 +153,7 @@ const ClaimRestaurant = () => {
 
   const handleClaim = async () => {
     console.log('Starting claim submission...');
-    
+
     if (!user) {
       toast.error('Please sign in to claim this restaurant');
       return;
@@ -233,7 +233,7 @@ const ClaimRestaurant = () => {
         const { error } = await supabase
           .from('claims')
           .insert({
-            restaurant_id: id,
+            spot_id: id,
             user_id: user.id,
             ...submitData
           });
@@ -248,7 +248,7 @@ const ClaimRestaurant = () => {
       // Update restaurant claim status
       const { error: updateError } = await supabase
         .from('spots')
-        .update({ claim_status: 'pending' })
+        .update({ listing_status: 'pending' })
         .eq('id', id);
 
       if (updateError) {
@@ -305,7 +305,7 @@ const ClaimRestaurant = () => {
                   <Clock className="h-16 w-16 text-yellow-600 mx-auto mb-4" />
                   <h2 className="text-2xl font-bold text-gray-900 mb-2">Claim Under Review</h2>
                   <p className="text-gray-600 mb-6">
-                    Your claim for {restaurant.name} is currently being reviewed by our team. 
+                    Your claim for {spot.name} is currently being reviewed by our team.
                     We'll notify you once a decision has been made.
                   </p>
                 </>
@@ -315,9 +315,9 @@ const ClaimRestaurant = () => {
                   <CheckCircle className="h-16 w-16 text-green-600 mx-auto mb-4" />
                   <h2 className="text-2xl font-bold text-gray-900 mb-2">Claim Approved!</h2>
                   <p className="text-gray-600 mb-6">
-                    Your claim for {restaurant.name} has been approved. You can now access the restaurant dashboard.
+                    Your claim for {spot.name} has been approved. You can now access the restaurant dashboard.
                   </p>
-                  <Button 
+                  <Button
                     onClick={() => navigate('/restaurant-dashboard')}
                     className="bg-green-600 hover:bg-green-700"
                   >
@@ -335,7 +335,7 @@ const ClaimRestaurant = () => {
   return (
     <div className="min-h-screen bg-gray-50">
       <Header />
-      
+
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="mb-8">
           <h1 className="text-3xl font-bold text-gray-900 mb-2">Claim Your Restaurant</h1>
@@ -379,26 +379,26 @@ const ClaimRestaurant = () => {
                     className="w-full h-full object-cover"
                   />
                 </div>
-                
+
                 <div>
                   <h3 className="font-semibold text-lg">{restaurant?.name}</h3>
                   <p className="text-gray-600">{restaurant?.address}, {restaurant?.city}</p>
                 </div>
-                
+
                 {restaurant?.description && (
                   <div>
                     <p className="text-sm text-gray-500">About</p>
-                    <p className="font-medium">{restaurant.description}</p>
+                    <p className="font-medium">{spot.description}</p>
                   </div>
                 )}
-                
+
                 {restaurant?.phone && (
                   <div>
                     <p className="text-sm text-gray-500">Phone</p>
-                    <p className="font-medium">{restaurant.phone}</p>
+                    <p className="font-medium">{spot.phone}</p>
                   </div>
                 )}
-                
+
                 <div>
                   <p className="text-sm text-gray-500">Cuisine Type</p>
                   <p className="font-medium">{formatCuisineTypes(restaurant?.cuisine_type)}</p>
@@ -426,7 +426,7 @@ const ClaimRestaurant = () => {
                   type="email"
                   value={claimData.business_email}
                   onChange={(e) => setClaimData(prev => ({ ...prev, business_email: e.target.value }))}
-                  placeholder="business@restaurant.com"
+                  placeholder="business@spot.com"
                   required
                 />
               </div>
@@ -541,7 +541,7 @@ const ClaimRestaurant = () => {
                 />
               </div>
 
-              <Button 
+              <Button
                 onClick={handleClaim}
                 disabled={claiming || uploadingFiles || !claimData.business_email || (claimData.certification_body !== 'Community Certified' && (!files.halaalCertificate && !claimData.halaal_certificate_url)) || (claimData.certification_body !== 'Community Certified' && !claimData.halaal_certificate_expiry_date) || !claimData.certification_body}
                 className="w-full bg-green-600 hover:bg-green-700"

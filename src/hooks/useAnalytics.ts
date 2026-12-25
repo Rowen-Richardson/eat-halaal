@@ -34,7 +34,7 @@ export const useAnalytics = (restaurantId: string, days: number = 30) => {
       const { data: analyticsData, error } = await supabase
         .from('spot_analytics')
         .select('*')
-        .eq('restaurant_id', restaurantId)
+        .eq('spot_id', restaurantId)
         .gte('date', startDate.toISOString().split('T')[0])
         .lte('date', endDate.toISOString().split('T')[0])
         .order('date', { ascending: true });
@@ -71,9 +71,9 @@ export const useAnalytics = (restaurantId: string, days: number = 30) => {
 
   const trackView = async (activityType: string = 'views') => {
     try {
-      await supabase.rpc('track_restaurant_view', {
-        restaurant_uuid: restaurantId,
-        activity_type: activityType
+      await supabase.rpc('track_spot_view', {
+        p_spot_id: restaurantId,
+        p_activity: activityType
       });
     } catch (err) {
       console.error('Error tracking view:', err);

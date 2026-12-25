@@ -43,16 +43,16 @@ const PostManager = () => {
   const fetchPosts = async () => {
     try {
       const { data: restaurantData } = await supabase
-        .from('spots')
+        .from('spots_with_verification')
         .select('id')
-        .eq('owner_id', user?.id)
+        .eq('claimed_by', user?.id)
         .single();
 
       if (restaurantData) {
         const { data: postsData } = await supabase
           .from('posts')
           .select('*')
-          .eq('restaurant_id', restaurantData.id)
+          .eq('spot_id', restaurantData.id)
           .order('created_at', { ascending: false });
 
         if (postsData) {
@@ -67,25 +67,25 @@ const PostManager = () => {
   };
 
   const createPost = async () => {
-    if (!newPost.content.trim()) {
+    if (!newPost.body.trim()) {
       toast.error('Please enter post content');
       return;
     }
 
     try {
       const { data: restaurantData } = await supabase
-        .from('spots')
+        .from('spots_with_verification')
         .select('id')
-        .eq('owner_id', user?.id)
+        .eq('claimed_by', user?.id)
         .single();
 
       if (restaurantData) {
         const { error } = await supabase
           .from('posts')
           .insert({
-            restaurant_id: restaurantData.id,
+            spot_id: restaurantData.id,
             title: newPost.title.trim() || null,
-            content: newPost.content.trim(),
+            content: newPost.body.trim(),
             image_url: newPost.image_url.trim() || null,
             post_type: newPost.post_type,
             is_featured: newPost.is_featured
@@ -177,7 +177,7 @@ const PostManager = () => {
                 Content *
               </label>
               <Textarea
-                value={newPost.content}
+                value={newPost.body}
                 onChange={(e) => setNewPost({ ...newPost, content: e.target.value })}
                 placeholder="What's happening at your restaurant?"
                 rows={4}
@@ -261,7 +261,7 @@ const PostManager = () => {
                 {post.title && (
                   <h4 className="font-medium text-gray-900 mb-2">{post.title}</h4>
                 )}
-                <p className="text-gray-700 mb-3">{post.content}</p>
+                <p className="text-gray-700 mb-3">{post.body}</p>
 
                 {post.image_url && (
                   <img 

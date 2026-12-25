@@ -51,21 +51,21 @@ const RestaurantAnalytics = () => {
       // Check for claimed restaurant first
       const { data: claimData } = await supabase
         .from('claims')
-        .select('*, restaurants(*)')
+        .select('*, spots(*)')
         .eq('user_id', user.id)
         .eq('status', 'approved')
         .maybeSingle();
 
       if (claimData) {
-        setRestaurant(claimData.restaurants);
+        setRestaurant(claimData.spots);
         return;
       }
 
       // Otherwise check owned restaurant
       const { data: restaurantData } = await supabase
-        .from('spots')
+        .from('spots_with_verification')
         .select('*')
-        .eq('owner_id', user.id)
+        .eq('claimed_by', user.id)
         .maybeSingle();
 
       if (restaurantData) {

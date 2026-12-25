@@ -6,7 +6,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Switch } from '@/components/ui/switch';
 import { Plus, User, Edit, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -16,7 +15,6 @@ interface StaffMember {
   role: string;
   bio: string;
   photo_url: string;
-  tip_enabled: boolean;
 }
 
 interface StaffManagementProps {
@@ -31,8 +29,7 @@ const StaffManagement = ({ restaurantId }: StaffManagementProps) => {
     name: '',
     role: '',
     bio: '',
-    photo_url: '',
-    tip_enabled: false
+    photo_url: ''
   });
 
   useEffect(() => {
@@ -44,7 +41,7 @@ const StaffManagement = ({ restaurantId }: StaffManagementProps) => {
       const { data, error } = await supabase
         .from('staff')
         .select('*')
-        .eq('restaurant_id', restaurantId)
+        .eq('spot_id', restaurantId)
         .order('created_at', { ascending: true });
 
       if (error) throw error;
@@ -77,7 +74,7 @@ const StaffManagement = ({ restaurantId }: StaffManagementProps) => {
           .from('staff')
           .insert({
             ...formData,
-            restaurant_id: restaurantId
+            spot_id: restaurantId
           });
 
         if (error) throw error;
@@ -97,8 +94,7 @@ const StaffManagement = ({ restaurantId }: StaffManagementProps) => {
       name: member.name,
       role: member.role,
       bio: member.bio || '',
-      photo_url: member.photo_url || '',
-      tip_enabled: member.tip_enabled
+      photo_url: member.photo_url || ''
     });
     setEditing(member.id);
   };
@@ -126,8 +122,7 @@ const StaffManagement = ({ restaurantId }: StaffManagementProps) => {
       name: '',
       role: '',
       bio: '',
-      photo_url: '',
-      tip_enabled: false
+      photo_url: ''
     });
     setEditing(null);
   };
@@ -202,15 +197,6 @@ const StaffManagement = ({ restaurantId }: StaffManagementProps) => {
             />
           </div>
 
-          <div className="flex items-center space-x-2">
-            <Switch
-              id="tip_enabled"
-              checked={formData.tip_enabled}
-              onCheckedChange={(checked) => setFormData({ ...formData, tip_enabled: checked })}
-            />
-            <Label htmlFor="tip_enabled">Enable tips for this staff member</Label>
-          </div>
-
           <div className="flex gap-2">
             <Button onClick={handleSubmit}>
               {editing ? 'Update' : 'Add'} Staff Member
@@ -259,11 +245,6 @@ const StaffManagement = ({ restaurantId }: StaffManagementProps) => {
                   </div>
 
                   <div className="flex items-center gap-2">
-                    {member.tip_enabled && (
-                      <span className="text-xs bg-green-100 text-green-800 px-2 py-1 rounded">
-                        Tips Enabled
-                      </span>
-                    )}
                     <Button
                       variant="outline"
                       size="sm"

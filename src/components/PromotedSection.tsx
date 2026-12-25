@@ -16,7 +16,7 @@ interface PromotedRestaurant {
   average_rating: number;
   total_reviews: number;
   description: string;
-  claim_status: string;
+  listing_status: string;
   is_halaal_certified?: boolean;
 }
 
@@ -33,18 +33,18 @@ const PromotedSection = () => {
       // Fetch restaurants with active promotions
       const { data: promotionsData, error: promotionsError } = await supabase
         .from('promotions')
-        .select('restaurant_id')
+        .select('spot_id')
         .eq('status', 'active')
         .gte('end_date', new Date().toISOString());
 
       if (promotionsError) throw promotionsError;
 
       if (promotionsData && promotionsData.length > 0) {
-        const restaurantIds = promotionsData.map(p => p.restaurant_id);
+        const restaurantIds = promotionsData.map(p => p.spot_id);
         
         const { data, error } = await supabase
-          .from('spots')
-          .select('id, name, city, province, cuisine_type, average_rating, total_reviews, description, claim_status, is_halaal_certified')
+          .from('spots_with_verification')
+          .select('id, name, city, province, cuisine_type, average_rating, total_reviews, description, listing_status, is_halaal_certified')
           .eq('is_active', true)
           .in('id', restaurantIds)
           .limit(6);
@@ -102,13 +102,13 @@ const PromotedSection = () => {
             {restaurants.map((restaurant) => {
               const halaalStatus = getHalaalStatus(restaurant);
               return (
-                <CarouselItem key={restaurant.id} className="pl-4 md:basis-1/2 lg:basis-1/3">
-                  <Link to={`/restaurants/${restaurant.id}`}>
+                <CarouselItem key={spot.id} className="pl-4 md:basis-1/2 lg:basis-1/3">
+                  <Link to={`/restaurants/${spot.id}`}>
                     <Card className="hover:shadow-lg transition-shadow h-full border-amber-200">
                       <div className="relative">
                         <img 
-                          src={getPlaceholderImage(restaurant.id)}
-                          alt={restaurant.name}
+                          src={getPlaceholderImage(spot.id)}
+                          alt={spot.name}
                           className="aspect-video w-full object-cover rounded-t-lg"
                         />
                         <div className="absolute top-3 right-3 flex flex-col gap-1">
@@ -127,29 +127,29 @@ const PromotedSection = () => {
                       <CardContent className="p-6">
                         <div className="flex justify-between items-start mb-3">
                           <h3 className="font-semibold text-lg text-gray-900 line-clamp-1">
-                            {restaurant.name}
+                            {spot.name}
                           </h3>
                           <div className="flex items-center gap-1">
                             <Star className="h-4 w-4 text-yellow-500 fill-current" />
-                            <span className="text-sm font-medium">{restaurant.average_rating.toFixed(1)}</span>
+                            <span className="text-sm font-medium">{spot.average_rating.toFixed(1)}</span>
                           </div>
                         </div>
                         
                         <div className="flex items-center gap-1 mb-3">
                           <MapPin className="h-4 w-4 text-gray-500" />
-                          <span className="text-sm text-gray-600">{restaurant.city}, {restaurant.province}</span>
+                          <span className="text-sm text-gray-600">{spot.city}, {spot.province}</span>
                         </div>
                         
                         <Badge variant="secondary" className="mb-3 bg-green-100 text-green-800">
-                          {formatCuisineTypes(restaurant.cuisine_type)}
+                          {formatCuisineTypes(spot.cuisine_type)}
                         </Badge>
                         
                         <p className="text-sm text-gray-600 line-clamp-2">
-                          {restaurant.description}
+                          {spot.description}
                         </p>
                         
                         <div className="mt-3 text-xs text-gray-500">
-                          {restaurant.total_reviews} reviews
+                          {spot.total_reviews} reviews
                         </div>
                       </CardContent>
                     </Card>

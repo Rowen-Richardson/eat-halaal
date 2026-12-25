@@ -39,8 +39,8 @@ interface Restaurant {
   is_halaal_certified: boolean;
   average_rating: number;
   total_reviews: number;
-  claim_status?: string;
-  owner_id?: string;
+  listing_status?: string;
+  claimed_by?: string;
 }
 
 interface DuplicateCandidate {
@@ -116,7 +116,7 @@ const AddRestaurant = () => {
 
     try {
       const { data, error } = await supabase
-        .from('spots')
+        .from('spots_with_verification')
         .select('id, name, address, city, province')
         .ilike('name', `%${name}%`)
         .limit(1);
@@ -243,8 +243,8 @@ const AddRestaurant = () => {
         price_range: formData.price_range || null,
         is_halaal_certified: formData.claimAsOwner && !!formData.halaalCertificateFile,
         halaal_certificate_url: halaalCertificateUrl || null,
-        claim_status: formData.claimAsOwner ? 'pending' : 'unclaimed',
-        owner_id: formData.claimAsOwner ? user.id : null,
+        listing_status: formData.claimAsOwner ? 'pending' : 'unclaimed',
+        claimed_by: formData.claimAsOwner ? user.id : null,
         is_verified: false,
         verification_status: 'pending',
         subscription_tier: 'basic',
@@ -261,7 +261,7 @@ const AddRestaurant = () => {
 
       if (formData.claimAsOwner) {
         const claimData = {
-          restaurant_id: restaurant.id,
+          spot_id: spot.id,
           user_id: user.id,
           business_email: formData.email || user.email || '',
           business_phone: formData.ownerPhoneNumber,
@@ -287,8 +287,8 @@ const AddRestaurant = () => {
         navigate('/restaurants');
       }
     } catch (error: any) {
-      console.error('Error adding restaurant:', error);
-      toast.error(`Failed to add restaurant: ${error.message}`);
+      console.error('Error adding spot:', error);
+      toast.error(`Failed to add spot: ${error.message}`);
     } finally {
       setLoading(false);
     }
@@ -554,7 +554,7 @@ const AddRestaurant = () => {
                     type="email"
                     value={formData.email}
                     onChange={(e) => setFormData(prev => ({ ...prev, email: e.target.value }))}
-                    placeholder="contact@restaurant.com"
+                    placeholder="contact@spot.com"
                   />
                 </div>
               </div>
@@ -565,7 +565,7 @@ const AddRestaurant = () => {
                   id="website"
                   value={formData.website}
                   onChange={(e) => setFormData(prev => ({ ...prev, website: e.target.value }))}
-                  placeholder="https://www.restaurant.com"
+                  placeholder="https://www.spot.com"
                 />
               </div>
             </CardContent>

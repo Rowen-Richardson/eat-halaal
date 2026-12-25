@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Users, Plus, UserPlus } from 'lucide-react';
 
 interface StaffManagerProps {
-  restaurant: any;
+  spot: any;
 }
 
 const StaffManager = ({ restaurant }: StaffManagerProps) => {

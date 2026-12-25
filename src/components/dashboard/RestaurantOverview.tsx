@@ -20,7 +20,7 @@ interface Restaurant {
 
 interface RestaurantClaim {
   id: string;
-  restaurant_id: string;
+  spot_id: string;
   status: string;
   created_at: string;
   restaurants?: {
@@ -59,18 +59,18 @@ const RestaurantOverview = ({
           <h2 className="text-lg font-semibold text-gray-900">My Restaurants</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {ownedRestaurants.map((restaurant) => (
-              <Card key={restaurant.id} className="hover:shadow-md transition-shadow cursor-pointer">
+              <Card key={spot.id} className="hover:shadow-md transition-shadow cursor-pointer">
                 <CardContent className="p-4">
                   <div className="flex items-start justify-between mb-3">
                     <div className="flex-1">
-                      <h3 className="font-semibold text-lg">{restaurant.name}</h3>
-                      <p className="text-sm text-gray-600">{restaurant.address}, {restaurant.city}</p>
+                      <h3 className="font-semibold text-lg">{spot.name}</h3>
+                      <p className="text-sm text-gray-600">{spot.address}, {spot.city}</p>
                     </div>
                     <div className="flex gap-1">
-                      {restaurant.is_verified && (
+                      {spot.is_verified && (
                         <Badge className="bg-blue-500 text-white text-xs">Verified</Badge>
                       )}
-                      {restaurant.is_halaal_certified && (
+                      {spot.is_halaal_certified && (
                         <Badge className="bg-green-500 text-white text-xs">Halaal</Badge>
                       )}
                     </div>
@@ -78,22 +78,22 @@ const RestaurantOverview = ({
                   
                   <div className="flex items-center justify-between mb-4">
                     <div className="text-center">
-                      <div className="text-xl font-bold text-green-600">{restaurant.average_rating.toFixed(1)}</div>
+                      <div className="text-xl font-bold text-green-600">{spot.average_rating.toFixed(1)}</div>
                       <div className="text-xs text-gray-600">Rating</div>
                     </div>
                     <div className="text-center">
-                      <div className="text-xl font-bold text-blue-600">{restaurant.total_reviews}</div>
+                      <div className="text-xl font-bold text-blue-600">{spot.total_reviews}</div>
                       <div className="text-xs text-gray-600">Reviews</div>
                     </div>
                     <div className="text-center">
                       <Badge variant="outline" className="text-xs">
-                        {restaurant.subscription_tier}
+                        {spot.subscription_tier}
                       </Badge>
                     </div>
                   </div>
                   
                   <Button 
-                    onClick={() => navigate(`/restaurant/${restaurant.id}/dashboard`)}
+                    onClick={() => navigate(`/restaurant/${spot.id}/dashboard`)}
                     className="w-full bg-green-600 hover:bg-green-700"
                     size="sm"
                   >

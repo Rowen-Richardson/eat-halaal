@@ -8,11 +8,11 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 
 interface ProfileData {
-  full_name: string;
+  display_name: string;
   avatar_url: string;
   bio: string;
   review_count: number;
-  level_points: number;
+  points: number;
   current_level: string;
   location: string;
 }
@@ -90,8 +90,8 @@ const ReviewerProfile = () => {
   if (!profile) return null;
 
   const levelInfo = getLevelInfo(profile.current_level);
-  const pointsToNext = getPointsToNextLevel(profile.level_points, profile.current_level);
-  const progressPercent = getProgressToNextLevel(profile.level_points, profile.current_level);
+  const pointsToNext = getPointsToNextLevel(profile.points, profile.current_level);
+  const progressPercent = getProgressToNextLevel(profile.points, profile.current_level);
 
   return (
     <div className="space-y-6">
@@ -100,12 +100,12 @@ const ReviewerProfile = () => {
         <CardHeader className="text-center">
           <div className="w-20 h-20 bg-gray-200 rounded-full mx-auto mb-4 flex items-center justify-center text-2xl">
             {profile.avatar_url ? (
-              <img src={profile.avatar_url} alt={profile.full_name} className="w-full h-full rounded-full object-cover" />
+              <img src={profile.avatar_url} alt={profile.display_name} className="w-full h-full rounded-full object-cover" />
             ) : (
-              profile.full_name?.charAt(0) || '👤'
+              profile.display_name?.charAt(0) || '👤'
             )}
           </div>
-          <CardTitle>{profile.full_name || 'Food Lover'}</CardTitle>
+          <CardTitle>{profile.display_name || 'Food Lover'}</CardTitle>
           <Badge className={levelInfo.color}>
             {levelInfo.icon} {profile.current_level}
           </Badge>
@@ -134,7 +134,7 @@ const ReviewerProfile = () => {
           <Progress value={progressPercent} className="h-2" />
           
           <div className="flex justify-between text-sm text-gray-600">
-            <span>{profile.level_points} points</span>
+            <span>{profile.points} points</span>
             {levelInfo.nextLevel && (
               <span>{pointsToNext} points to next level</span>
             )}
@@ -166,7 +166,7 @@ const ReviewerProfile = () => {
               <div className="text-sm text-gray-600">Reviews</div>
             </div>
             <div>
-              <div className="text-2xl font-bold text-blue-600">{profile.level_points}</div>
+              <div className="text-2xl font-bold text-blue-600">{profile.points}</div>
               <div className="text-sm text-gray-600">Points</div>
             </div>
             <div>

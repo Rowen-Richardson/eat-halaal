@@ -28,23 +28,23 @@ interface Restaurant {
   average_rating: number;
   total_reviews: number;
   opening_hours: any;
-  claim_status: string;
-  owner_id: string;
+  listing_status: string;
+  claimed_by: string;
   subscription_tier: string;
 }
 
 interface RestaurantProfileEditorProps {
-  restaurant: Restaurant;
+  spot: Restaurant;
 }
 
 const RestaurantProfileEditor = ({ restaurant }: RestaurantProfileEditorProps) => {
   const [formData, setFormData] = useState({
-    name: restaurant.name || '',
-    description: restaurant.description || '',
-    phone: restaurant.phone || '',
-    email: restaurant.email || '',
-    website: restaurant.website || '',
-    opening_hours: restaurant.opening_hours || {}
+    name: spot.name || '',
+    description: spot.description || '',
+    phone: spot.phone || '',
+    email: spot.email || '',
+    website: spot.website || '',
+    opening_hours: spot.opening_hours || {}
   });
   const [saving, setSaving] = useState(false);
 
@@ -58,13 +58,13 @@ const RestaurantProfileEditor = ({ restaurant }: RestaurantProfileEditorProps) =
       const { error } = await supabase
         .from('spots')
         .update(formData)
-        .eq('id', restaurant.id);
+        .eq('id', spot.id);
 
       if (error) throw error;
       
       toast.success('Restaurant profile updated successfully!');
     } catch (error) {
-      console.error('Error updating restaurant:', error);
+      console.error('Error updating spot:', error);
       toast.error('Failed to update restaurant profile');
     } finally {
       setSaving(false);
@@ -77,16 +77,16 @@ const RestaurantProfileEditor = ({ restaurant }: RestaurantProfileEditorProps) =
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Shield className="h-5 w-5 text-green-600" />
-            Restaurant Profile - {restaurant.name}
+            Restaurant Profile - {spot.name}
           </CardTitle>
           <div className="flex gap-2">
-            {restaurant.is_verified && (
+            {spot.is_verified && (
               <Badge className="bg-blue-100 text-blue-800">
                 <CheckCircle className="h-3 w-3 mr-1" />
                 Verified
               </Badge>
             )}
-            {restaurant.is_halaal_certified && (
+            {spot.is_halaal_certified && (
               <Badge className="bg-green-100 text-green-800">
                 <Shield className="h-3 w-3 mr-1" />
                 Halaal Certified
@@ -123,7 +123,7 @@ const RestaurantProfileEditor = ({ restaurant }: RestaurantProfileEditorProps) =
                 type="email"
                 value={formData.email}
                 onChange={(e) => handleInputChange('email', e.target.value)}
-                placeholder="info@restaurant.com"
+                placeholder="info@spot.com"
               />
             </div>
 
@@ -133,7 +133,7 @@ const RestaurantProfileEditor = ({ restaurant }: RestaurantProfileEditorProps) =
                 id="website"
                 value={formData.website}
                 onChange={(e) => handleInputChange('website', e.target.value)}
-                placeholder="https://www.restaurant.com"
+                placeholder="https://www.spot.com"
               />
             </div>
           </div>
@@ -144,7 +144,7 @@ const RestaurantProfileEditor = ({ restaurant }: RestaurantProfileEditorProps) =
               id="description"
               value={formData.description}
               onChange={(e) => handleInputChange('description', e.target.value)}
-              placeholder="Tell customers about your restaurant..."
+              placeholder="Tell customers about your spot..."
               rows={4}
             />
           </div>

@@ -13,10 +13,10 @@ import { Trophy, Award, Star, Target, Menu, Gift, Camera, Video } from 'lucide-r
 import { Link } from 'react-router-dom';
 
 interface Profile {
-  full_name: string;
+  display_name: string;
   avatar_url: string;
   current_level: string;
-  level_points: number;
+  points: number;
   review_count: number;
 }
 
@@ -99,7 +99,7 @@ const FoodieLevels = () => {
     
     const currentLevelPoints = levels[currentIndex].pointsRequired;
     const nextLevelPoints = nextLevel.pointsRequired;
-    const progress = ((profile.level_points - currentLevelPoints) / (nextLevelPoints - currentLevelPoints)) * 100;
+    const progress = ((profile.points - currentLevelPoints) / (nextLevelPoints - currentLevelPoints)) * 100;
     
     return Math.min(Math.max(progress, 0), 100);
   };
@@ -122,7 +122,7 @@ const FoodieLevels = () => {
 
   const nextLevel = getNextLevel();
   const progress = getProgressToNextLevel();
-  const pointsToNext = nextLevel ? nextLevel.pointsRequired - (profile?.level_points || 0) : 0;
+  const pointsToNext = nextLevel ? nextLevel.pointsRequired - (profile?.points || 0) : 0;
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -158,7 +158,7 @@ const FoodieLevels = () => {
               ) : profile ? (
                 <LevelProgressCard
                   currentLevel={profile.current_level}
-                  levelPoints={profile.level_points}
+                  levelPoints={profile.points}
                   nextLevel={nextLevel}
                   progress={progress}
                   pointsToNext={pointsToNext}
@@ -180,7 +180,7 @@ const FoodieLevels = () => {
               <CardContent>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                   {levels.map((level, index) => {
-                    const isUnlocked = profile && profile.level_points >= level.pointsRequired;
+                    const isUnlocked = profile && profile.points >= level.pointsRequired;
                     const isCurrent = profile?.current_level === level.name;
                     
                     return (

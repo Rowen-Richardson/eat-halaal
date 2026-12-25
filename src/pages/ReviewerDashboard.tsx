@@ -24,7 +24,7 @@ interface Review {
 
 interface FavoriteRestaurant {
   id: string;
-  restaurant_id: string;
+  spot_id: string;
   created_at: string;
   restaurants: {
     id: string;
@@ -55,7 +55,7 @@ const ReviewerDashboard = () => {
         .from('reviews')
         .select(`
           *,
-          restaurants (name, id)
+          spots (name, id)
         `)
         .eq('user_id', user?.id)
         .order('created_at', { ascending: false });
@@ -67,7 +67,7 @@ const ReviewerDashboard = () => {
         .from('want_to_go')
         .select(`
           *,
-          restaurants (id, name, city, cuisine_type, average_rating)
+          spots (id, name, city, cuisine_type, average_rating)
         `)
         .eq('user_id', user?.id)
         .order('created_at', { ascending: false });
@@ -207,8 +207,8 @@ const ReviewerDashboard = () => {
                         {review.title && (
                           <h4 className="font-medium mb-2">{review.title}</h4>
                         )}
-                        {review.content && (
-                          <p className="text-gray-700">{review.content}</p>
+                        {review.body && (
+                          <p className="text-gray-700">{review.body}</p>
                         )}
                       </CardContent>
                     </Card>

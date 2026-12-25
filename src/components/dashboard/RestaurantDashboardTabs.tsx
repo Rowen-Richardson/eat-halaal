@@ -27,7 +27,7 @@ import PaymentsManager from './PaymentsManager';
 import SettingsManager from './SettingsManager';
 
 interface RestaurantDashboardTabsProps {
-  restaurant: any;
+  spot: any;
 }
 
 const RestaurantDashboardTabs = ({ restaurant }: RestaurantDashboardTabsProps) => {
@@ -79,8 +79,8 @@ const RestaurantDashboardTabs = ({ restaurant }: RestaurantDashboardTabsProps) =
     const enterpriseFeatures = ['payments', 'settings'];
 
     if (basicFeatures.includes(feature)) return true;
-    if (restaurant.subscription_tier === 'premium' && premiumFeatures.includes(feature)) return true;
-    if (restaurant.subscription_tier === 'enterprise' && enterpriseFeatures.includes(feature)) return true;
+    if (spot.subscription_tier === 'premium' && premiumFeatures.includes(feature)) return true;
+    if (spot.subscription_tier === 'enterprise' && enterpriseFeatures.includes(feature)) return true;
     
     return false;
   };
@@ -191,7 +191,7 @@ const UpgradePrompt = ({ feature, tier }: { feature: string; tier: string }) => 
     <div className="text-center py-12 bg-gray-50 rounded-lg border-2 border-dashed border-gray-300">
       <h3 className="text-xl font-semibold text-gray-900 mb-2">{feature} - {tier} Feature</h3>
       <p className="text-gray-600 mb-6">
-        Upgrade to {tier} to access {feature.toLowerCase()} and unlock more powerful tools for your restaurant.
+        Upgrade to {tier} to access {feature.toLowerCase()} and unlock more powerful tools for your spot.
       </p>
       <button className="bg-green-600 hover:bg-green-700 text-white px-6 py-2 rounded-lg">
         Upgrade to {tier}

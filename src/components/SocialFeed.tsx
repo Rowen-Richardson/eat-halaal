@@ -14,7 +14,7 @@ interface Post {
   post_type: string;
   is_featured: boolean;
   created_at: string;
-  restaurant: {
+  spot: {
     id: string;
     name: string;
     city: string;
@@ -42,7 +42,7 @@ const SocialFeed = () => {
           post_type,
           is_featured,
           created_at,
-          restaurant:restaurants(
+          spot:spots(
             id,
             name,
             city,
@@ -108,13 +108,13 @@ const SocialFeed = () => {
                 <div className="flex items-center gap-3">
                   <div className="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center">
                     <span className="text-green-600 font-semibold">
-                      {post.restaurant.name.charAt(0)}
+                      {post.spot.name.charAt(0)}
                     </span>
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
-                      <h3 className="font-semibold text-gray-900">{post.restaurant.name}</h3>
-                      {post.restaurant.is_verified && (
+                      <h3 className="font-semibold text-gray-900">{post.spot.name}</h3>
+                      {post.spot.is_verified && (
                         <div className="w-4 h-4 bg-green-500 rounded-full flex items-center justify-center">
                           <span className="text-white text-xs">✓</span>
                         </div>
@@ -122,7 +122,7 @@ const SocialFeed = () => {
                     </div>
                     <div className="flex items-center gap-2 text-sm text-gray-500">
                       <MapPin className="h-3 w-3" />
-                      <span>{post.restaurant.city}</span>
+                      <span>{post.spot.city}</span>
                       <span>•</span>
                       <span>{new Date(post.created_at).toLocaleDateString()}</span>
                     </div>
@@ -137,7 +137,7 @@ const SocialFeed = () => {
               {post.title && (
                 <h4 className="font-medium text-gray-900 mb-2">{post.title}</h4>
               )}
-              <p className="text-gray-700 mb-4">{post.content}</p>
+              <p className="text-gray-700 mb-4">{post.body}</p>
               
               {post.image_url && (
                 <div className="mb-4">

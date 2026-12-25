@@ -43,13 +43,13 @@ interface Restaurant {
   average_rating: number;
   total_reviews: number;
   opening_hours: any;
-  claim_status: string;
-  owner_id: string;
+  listing_status: string;
+  claimed_by: string;
   subscription_tier: string;
 }
 
 interface RestaurantTabsSectionProps {
-  restaurant: Restaurant;
+  spot: Restaurant;
   hasFeature: (feature: string) => boolean;
   analyticsRange: string;
   setAnalyticsRange: (value: string) => void;
@@ -68,8 +68,8 @@ const RestaurantTabsSection = ({
   const [activeTab, setActiveTab] = useState('home');
 
   const monthlyViews = analyticsData.reduce((sum, day) => sum + day.views, 0);
-  const avgRating = restaurant.average_rating;
-  const totalReviews = restaurant.total_reviews;
+  const avgRating = spot.average_rating;
+  const totalReviews = spot.total_reviews;
   const mostViewedDish = "Butter Chicken"; // This would come from menu analytics
 
   return (
@@ -195,7 +195,7 @@ const RestaurantTabsSection = ({
             <CardContent>
               <div className="space-y-4">
                 <Badge variant="outline" className="w-full justify-center py-2">
-                  {restaurant.subscription_tier} Plan
+                  {spot.subscription_tier} Plan
                 </Badge>
                 <Button variant="outline" className="w-full">
                   Upgrade Plan
@@ -222,7 +222,7 @@ const RestaurantTabsSection = ({
 
       {/* Menu Tab */}
       <TabsContent value="menu" className="space-y-6">
-        <MenuTab restaurantId={restaurant.id} />
+        <MenuTab restaurantId={spot.id} />
       </TabsContent>
 
       {/* Promotions Tab */}
@@ -241,7 +241,7 @@ const RestaurantTabsSection = ({
 
       {/* Reviews Tab */}
       <TabsContent value="reviews" className="space-y-6">
-        <ReviewsTab restaurantId={restaurant.id} />
+        <ReviewsTab restaurantId={spot.id} />
       </TabsContent>
 
       {/* Analytics Tab */}
@@ -294,7 +294,7 @@ const RestaurantTabsSection = ({
 
       {/* Staff Tab */}
       <TabsContent value="staff" className="space-y-6">
-        <StaffTab restaurantId={restaurant.id} />
+        <StaffTab restaurantId={spot.id} />
       </TabsContent>
 
       {/* Payments Tab */}

@@ -15,8 +15,7 @@ import { toast } from 'sonner';
 import { Link } from 'react-router-dom';
 
 interface Profile {
-  first_name: string;
-  surname: string;
+  display_name: string;
   cell_number: string;
   avatar_url: string;
   bio: string;
@@ -27,14 +26,13 @@ interface Restaurant {
   id: string;
   name: string;
   verification_status: string;
-  claim_status: string;
+  listing_status: string;
 }
 
 const ProfileSettings = () => {
   const { user } = useAuth();
   const [profile, setProfile] = useState<Profile>({
-    first_name: '',
-    surname: '',
+    display_name: '',
     cell_number: '',
     avatar_url: '',
     bio: '',
@@ -64,37 +62,20 @@ const ProfileSettings = () => {
 
       if (error && error.code !== 'PGRST116') throw error;
       
+      const { data: privateData } = await supabase
+        .from('profile_private')
+        .select('cell_number')
+        .eq('user_id', user?.id)
+        .maybeSingle();
+
       if (data) {
-        // Handle both old full_name format and new first_name/surname format
-        if (data.first_name && data.surname) {
-          setProfile({
-            first_name: data.first_name || '',
-            surname: data.surname || '',
-            cell_number: data.cell_number || '',
-            avatar_url: data.avatar_url || '',
-            bio: data.bio || '',
-            location: data.location || ''
-          });
-        } else if (data.full_name) {
-          const nameParts = data.full_name.split(' ');
-          setProfile({
-            first_name: nameParts[0] || '',
-            surname: nameParts.slice(1).join(' ') || '',
-            cell_number: data.cell_number || '',
-            avatar_url: data.avatar_url || '',
-            bio: data.bio || '',
-            location: data.location || ''
-          });
-        } else {
-          setProfile({
-            first_name: '',
-            surname: '',
-            cell_number: data.cell_number || '',
-            avatar_url: data.avatar_url || '',
-            bio: data.bio || '',
-            location: data.location || ''
-          });
-        }
+        setProfile({
+          display_name: data.display_name || '',
+          cell_number: privateData?.cell_number || '',
+          avatar_url: data.avatar_url || '',
+          bio: data.bio || '',
+          location: data.location || ''
+        });
       }
     } catch (error) {
       console.error('Error fetching profile:', error);
@@ -108,22 +89,22 @@ const ProfileSettings = () => {
     try {
       // Check restaurants owned directly
       const { data: ownedRestaurants } = await supabase
-        .from('spots')
-        .select('id, name, verification_status, claim_status')
-        .eq('owner_id', user?.id);
+        .from('spots_with_verification')
+        .select('id, name, verification_status, listing_status')
+        .eq('claimed_by', user?.id);
 
-      // Check restaurants claimed through restaurant_claims
+      // Check restaurants claimed through claims
       const { data: claimedRestaurants } = await supabase
         .from('claims')
         .select(`
-          restaurants (id, name, verification_status, claim_status)
+          spots (id, name, verification_status, listing_status)
         `)
         .eq('user_id', user?.id)
         .eq('status', 'approved');
 
       const allRestaurants = [
         ...(ownedRestaurants || []),
-        ...(claimedRestaurants?.map(claim => claim.restaurants).filter(Boolean) || [])
+        ...(claimedRestaurants?.map(claim => claim.spots).filter(Boolean) || [])
       ];
 
       setRestaurants(allRestaurants);
@@ -148,7 +129,7 @@ const ProfileSettings = () => {
     try {
       const fileExt = avatarFile.name.split('.').pop();
       const fileName = `${user.id}-${Math.random()}.${fileExt}`;
-      const filePath = `avatars/${fileName}`;
+      const filePath = `${user.id}/${fileName}`;
 
       const { error: uploadError } = await supabase.storage
         .from('avatars')
@@ -183,17 +164,11 @@ const ProfileSettings = () => {
         }
       }
 
-      // Combine first name and surname for full_name
-      const fullName = `${profile.first_name} ${profile.surname}`.trim();
-
       const { error } = await supabase
         .from('profiles')
         .upsert({
           id: user.id,
-          full_name: fullName,
-          first_name: profile.first_name,
-          surname: profile.surname,
-          cell_number: profile.cell_number,
+          display_name: profile.display_name,
           avatar_url: avatarUrl,
           bio: profile.bio,
           location: profile.location,
@@ -201,6 +176,10 @@ const ProfileSettings = () => {
         });
 
       if (error) throw error;
+      const { error: privateError } = await supabase
+        .from('profile_private')
+        .upsert({ user_id: user.id, cell_number: profile.cell_number });
+      if (privateError) throw privateError;
 
       setProfile(prev => ({ ...prev, avatar_url: avatarUrl }));
       setAvatarFile(null);
@@ -319,9 +298,9 @@ const ProfileSettings = () => {
               {/* Avatar Section */}
               <div className="flex items-center space-x-6">
                 <Avatar className="h-24 w-24">
-                  <AvatarImage src={profile.avatar_url} alt={`${profile.first_name} ${profile.surname}`} />
+                  <AvatarImage src={profile.avatar_url} alt={profile.display_name} />
                   <AvatarFallback className="text-xl bg-green-100 text-green-700">
-                    {profile.first_name?.charAt(0) || user.email?.charAt(0) || 'U'}
+                    {profile.display_name?.charAt(0) || user.email?.charAt(0) || 'U'}
                   </AvatarFallback>
                 </Avatar>
                 <div>
@@ -345,22 +324,12 @@ const ProfileSettings = () => {
               {/* Form Fields */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                  <Label htmlFor="firstName">First Name *</Label>
+                  <Label htmlFor="displayName">Display name *</Label>
                   <Input
-                    id="firstName"
-                    value={profile.first_name}
-                    onChange={(e) => setProfile(prev => ({ ...prev, first_name: e.target.value }))}
-                    placeholder="Enter your first name"
-                    required
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="surname">Surname *</Label>
-                  <Input
-                    id="surname"
-                    value={profile.surname}
-                    onChange={(e) => setProfile(prev => ({ ...prev, surname: e.target.value }))}
-                    placeholder="Enter your surname"
+                    id="displayName"
+                    value={profile.display_name}
+                    onChange={(e) => setProfile(prev => ({ ...prev, display_name: e.target.value }))}
+                    placeholder="Enter your display name"
                     required
                   />
                 </div>
@@ -460,17 +429,17 @@ const ProfileSettings = () => {
               <CardContent>
                 <div className="space-y-4">
                   {restaurants.map((restaurant) => (
-                    <div key={restaurant.id} className="flex items-center justify-between p-4 border rounded-lg">
+                    <div key={spot.id} className="flex items-center justify-between p-4 border rounded-lg">
                       <div className="flex-1">
-                        <h3 className="font-medium text-gray-900">{restaurant.name}</h3>
+                        <h3 className="font-medium text-gray-900">{spot.name}</h3>
                         <div className="flex items-center gap-2 mt-1">
-                          <Badge className={getStatusColor(restaurant.claim_status)}>
+                          <Badge className={getStatusColor(spot.listing_status)}>
                             <div className="flex items-center gap-1">
-                              {getStatusIcon(restaurant.claim_status)}
-                              {restaurant.claim_status}
+                              {getStatusIcon(spot.listing_status)}
+                              {spot.listing_status}
                             </div>
                           </Badge>
-                          {restaurant.verification_status === 'verified' && (
+                          {spot.verification_status === 'verified' && (
                             <Badge className="bg-blue-100 text-blue-800">
                               <Shield className="h-3 w-3 mr-1" />
                               Verified

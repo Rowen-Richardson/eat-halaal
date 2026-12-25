@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Megaphone, Plus, Eye, TrendingUp } from 'lucide-react';
 
 interface PromotionsManagerProps {
-  restaurant: any;
+  spot: any;
 }
 
 const PromotionsManager = ({ restaurant }: PromotionsManagerProps) => {

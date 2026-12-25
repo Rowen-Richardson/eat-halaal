@@ -16,9 +16,9 @@ interface FeedItem {
   created_at: string;
   user: {
     id: string;
-    full_name: string;
+    display_name: string;
   };
-  restaurant: {
+  spot: {
     id: string;
     name: string;
     city: string;
@@ -45,12 +45,12 @@ const UserFeed = () => {
       // First get the user IDs that the current user follows
       const { data: followingData, error: followingError } = await supabase
         .from('follows')
-        .select('following_id')
+        .select('followee_id')
         .eq('follower_id', user?.id);
 
       if (followingError) throw followingError;
 
-      const followingIds = followingData?.map(f => f.following_id) || [];
+      const followingIds = followingData?.map(f => f.followee_id) || [];
 
       if (followingIds.length === 0) {
         setFeedItems([]);
@@ -67,8 +67,8 @@ const UserFeed = () => {
           content,
           rating,
           created_at,
-          user:profiles!reviews_user_id_fkey(id, full_name),
-          restaurant:restaurants(id, name, city)
+          user:profiles!reviews_user_id_fkey(id, display_name),
+          spot:spots(id, name, city)
         `)
         .in('user_id', followingIds)
         .order('created_at', { ascending: false })
@@ -82,7 +82,7 @@ const UserFeed = () => {
           const { data: likesData } = await supabase
             .from('likes')
             .select('user_id')
-            .eq('review_id', review.id);
+            .eq('target_type', 'review').eq('target_id', review.id);
 
           const likes_count = likesData?.length || 0;
           const user_has_liked = likesData?.some(like => like.user_id === user?.id) || false;
@@ -126,7 +126,7 @@ const UserFeed = () => {
         await supabase
           .from('likes')
           .delete()
-          .eq('review_id', reviewId)
+          .eq('target_type', 'review').eq('target_id', reviewId)
           .eq('user_id', user?.id);
 
         setFeedItems(prev => prev.map(item => 
@@ -138,7 +138,7 @@ const UserFeed = () => {
         // Like
         await supabase
           .from('likes')
-          .insert({ review_id: reviewId, user_id: user?.id });
+          .insert({ target_type: 'review', target_id: reviewId, user_id: user?.id });
 
         setFeedItems(prev => prev.map(item => 
           item.id === reviewId 
@@ -195,12 +195,12 @@ const UserFeed = () => {
               <div key={item.id} className="border border-gray-200 rounded-lg p-4">
                 <div className="flex items-start justify-between mb-3">
                   <div>
-                    <p className="font-medium text-gray-900">{item.user.full_name}</p>
+                    <p className="font-medium text-gray-900">{item.user.display_name}</p>
                     <Link 
-                      to={`/restaurant/${item.restaurant.id}`}
+                      to={`/restaurant/${item.spot.id}`}
                       className="text-green-600 hover:text-green-700"
                     >
-                      {item.restaurant.name}, {item.restaurant.city}
+                      {item.spot.name}, {item.spot.city}
                     </Link>
                   </div>
                   <div className="flex items-center gap-1">
@@ -219,8 +219,8 @@ const UserFeed = () => {
                   <h4 className="font-medium text-gray-900 mb-2">{item.title}</h4>
                 )}
                 
-                {item.content && (
-                  <p className="text-gray-700 mb-3">{item.content}</p>
+                {item.body && (
+                  <p className="text-gray-700 mb-3">{item.body}</p>
                 )}
                 
                 <div className="flex items-center justify-between text-sm text-gray-500">

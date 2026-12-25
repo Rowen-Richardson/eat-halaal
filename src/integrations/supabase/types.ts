@@ -17,21 +17,21 @@ export type Database = {
       profiles: {
         Row: {
           created_at: string
-          full_name: string | null
+          display_name: string | null
           id: string
           updated_at: string
           user_type: string | null
         }
         Insert: {
           created_at?: string
-          full_name?: string | null
+          display_name?: string | null
           id: string
           updated_at?: string
           user_type?: string | null
         }
         Update: {
           created_at?: string
-          full_name?: string | null
+          display_name?: string | null
           id?: string
           updated_at?: string
           user_type?: string | null
@@ -42,21 +42,21 @@ export type Database = {
         Row: {
           created_at: string
           id: string
-          restaurant_id: string | null
+          spot_id: string | null
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
         Insert: {
           created_at?: string
           id?: string
-          restaurant_id?: string | null
+          spot_id?: string | null
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
         Update: {
           created_at?: string
           id?: string
-          restaurant_id?: string | null
+          spot_id?: string | null
           role?: Database["public"]["Enums"]["app_role"]
           user_id?: string
         }

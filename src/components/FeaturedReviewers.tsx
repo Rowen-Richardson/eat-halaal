@@ -7,7 +7,7 @@ import { Star, Quote } from 'lucide-react';
 
 interface FeaturedReviewer {
   id: string;
-  full_name: string;
+  display_name: string;
   avatar_url?: string;
   review_count: number;
   average_rating: number;
@@ -32,7 +32,7 @@ const FeaturedReviewers = () => {
           user_id,
           rating,
           content,
-          profiles!inner(full_name, avatar_url),
+          profiles!inner(display_name, avatar_url),
           restaurants!inner(name)
         `)
         .not('content', 'is', null)
@@ -48,7 +48,7 @@ const FeaturedReviewers = () => {
           if (!acc[userId]) {
             acc[userId] = {
               id: userId,
-              full_name: review.profiles.full_name,
+              display_name: review.profiles.display_name,
               avatar_url: review.profiles.avatar_url,
               reviews: [],
               total_rating: 0,
@@ -57,7 +57,7 @@ const FeaturedReviewers = () => {
           }
           acc[userId].reviews.push({
             rating: review.rating,
-            content: review.content,
+            content: review.body,
             restaurant_name: review.restaurants.name
           });
           acc[userId].total_rating += review.rating;
@@ -69,11 +69,11 @@ const FeaturedReviewers = () => {
         const featuredReviewers = Object.values(userStats)
           .map((user: any) => ({
             id: user.id,
-            full_name: user.full_name,
+            display_name: user.display_name,
             avatar_url: user.avatar_url,
             review_count: user.review_count,
             average_rating: user.total_rating / user.review_count,
-            latest_review: user.reviews[0].content,
+            latest_review: user.reviews[0].body,
             restaurant_name: user.reviews[0].restaurant_name
           }))
           .filter((reviewer: any) => reviewer.review_count >= 2) // Only show users with multiple reviews
@@ -115,17 +115,17 @@ const FeaturedReviewers = () => {
                     {reviewer.avatar_url ? (
                       <img 
                         src={reviewer.avatar_url} 
-                        alt={reviewer.full_name}
+                        alt={reviewer.display_name}
                         className="w-12 h-12 rounded-full object-cover"
                       />
                     ) : (
                       <span className="font-semibold text-green-700">
-                        {reviewer.full_name.charAt(0)}
+                        {reviewer.display_name.charAt(0)}
                       </span>
                     )}
                   </div>
                   <div>
-                    <h3 className="font-semibold text-gray-900">{reviewer.full_name}</h3>
+                    <h3 className="font-semibold text-gray-900">{reviewer.display_name}</h3>
                     <div className="flex items-center gap-2">
                       <div className="flex items-center gap-1">
                         <Star className="h-4 w-4 text-yellow-500 fill-current" />

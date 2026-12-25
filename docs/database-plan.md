@@ -216,6 +216,23 @@ support for kept app features and incremental compatibility:
 
 It does not add tips or subscriptions until payment processing is chosen.
 
+## Reviewed 006 migration gaps to resolve
+
+The reviewed 006 migration is canonical-name-only and no compatibility columns
+are acceptable. The following should be recorded for later migrations or
+storage-policy work:
+
+- Public `avatars`, `review-images`, and `restaurant-media` buckets are marked
+  public, but 006's Storage policies only grant authenticated reads/updates;
+  add intended anonymous/public read policies if those assets are public.
+- The private `certificates` bucket from 003 has no 006 policy changes; retain
+  its private access and signed-URL requirements.
+- App review-image URLs should come from the canonical `photos` table and
+  private/public storage policy decisions should be explicit.
+- 006 does not add `tip_enabled` to `staff` and deliberately does not add tips
+  or subscriptions; tip/subscription UI should remain hidden until those
+  products are chosen.
+
 ## Believed unused inventory
 
 Nothing in this list is to be deleted.

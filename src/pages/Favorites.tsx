@@ -107,7 +107,7 @@ const Favorites = () => {
         .from('want_to_go')
         .select(`
           id,
-          restaurants (
+          spots (
             id, 
             name, 
             city, 

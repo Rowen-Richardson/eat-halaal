@@ -17,7 +17,7 @@ import { toast } from 'sonner';
 import { useIsMobile } from '@/hooks/use-mobile';
 
 interface UserProfile {
-  full_name: string;
+  display_name: string;
   avatar_url: string;
 }
 
@@ -62,7 +62,7 @@ const Header = () => {
     try {
       const { data, error } = await supabase
         .from('profiles')
-        .select('full_name, avatar_url')
+        .select('display_name, avatar_url')
         .eq('id', user?.id)
         .single();
 
@@ -85,15 +85,15 @@ const Header = () => {
   };
 
   const getUserDisplayName = () => {
-    if (userProfile?.full_name) {
-      return userProfile.full_name;
+    if (userProfile?.display_name) {
+      return userProfile.display_name;
     }
     return user?.email || 'User';
   };
 
   const getUserInitials = () => {
-    if (userProfile?.full_name) {
-      return userProfile.full_name.charAt(0).toUpperCase();
+    if (userProfile?.display_name) {
+      return userProfile.display_name.charAt(0).toUpperCase();
     }
     return user?.email?.charAt(0).toUpperCase() || 'U';
   };
@@ -110,7 +110,6 @@ const Header = () => {
     { to: "/restaurants", label: "Discover Restaurants" },
     { to: "/add-restaurant", label: "Add Restaurant" },
     { to: "/claim-restaurant-search", label: "Claim Restaurant" },
-    { to: "/pricing", label: "Pricing" },
     { to: "/about", label: "About" },
     { to: "/contact", label: "Contact" }
   ];

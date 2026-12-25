@@ -14,12 +14,12 @@ interface User {
   email: string;
   created_at: string;
   profiles: {
-    full_name: string | null;
+    display_name: string | null;
     user_type: string | null;
   } | null;
   user_roles: Array<{
     role: string;
-    restaurant_id: string | null;
+    spot_id: string | null;
   }>;
 }
 
@@ -42,17 +42,17 @@ const AdminPanel = () => {
         .from('profiles')
         .select(`
           id,
-          full_name,
+          display_name,
           user_type,
           user_roles (
             role,
-            restaurant_id
+            spot_id
           )
         `);
 
       // Fetch restaurants
       const { data: restaurantsData } = await supabase
-        .from('spots')
+        .from('spots_with_verification')
         .select('*')
         .order('name');
 
@@ -64,12 +64,12 @@ const AdminPanel = () => {
         email: 'user@example.com', // Would come from auth.users
         created_at: new Date().toISOString(),
         profiles: {
-          full_name: user.full_name,
+          display_name: user.display_name,
           user_type: user.user_type
         },
         user_roles: Array.isArray(user.user_roles) ? user.user_roles.map(role => ({
           role: role.role,
-          restaurant_id: role.restaurant_id
+          spot_id: role.spot_id
         })) : []
       })) || [];
       
@@ -232,7 +232,7 @@ const AdminPanel = () => {
                 <SelectContent>
                   {users.map((user) => (
                     <SelectItem key={user.id} value={user.id}>
-                      {user.profiles?.full_name || user.email}
+                      {user.profiles?.display_name || user.email}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -271,7 +271,7 @@ const AdminPanel = () => {
             {users.map((user) => (
               <div key={user.id} className="flex items-center justify-between p-4 border border-gray-200 rounded-lg">
                 <div>
-                  <h3 className="font-semibold">{user.profiles?.full_name || 'No name'}</h3>
+                  <h3 className="font-semibold">{user.profiles?.display_name || 'No name'}</h3>
                   <p className="text-sm text-gray-600">{user.email}</p>
                   <div className="flex gap-2 mt-2">
                     {user.user_roles.map((role, index) => (
@@ -298,21 +298,21 @@ const AdminPanel = () => {
         <CardContent>
           <div className="space-y-4">
             {restaurants.map((restaurant) => (
-              <div key={restaurant.id} className="flex items-center justify-between p-4 border border-gray-200 rounded-lg">
+              <div key={spot.id} className="flex items-center justify-between p-4 border border-gray-200 rounded-lg">
                 <div>
-                  <h3 className="font-semibold">{restaurant.name}</h3>
-                  <p className="text-sm text-gray-600">{restaurant.city}, {restaurant.province}</p>
+                  <h3 className="font-semibold">{spot.name}</h3>
+                  <p className="text-sm text-gray-600">{spot.city}, {spot.province}</p>
                   <div className="flex gap-2 mt-2">
-                    <Badge variant={restaurant.is_active ? "default" : "secondary"}>
-                      {restaurant.is_active ? 'Active' : 'Inactive'}
+                    <Badge variant={spot.is_active ? "default" : "secondary"}>
+                      {spot.is_active ? 'Active' : 'Inactive'}
                     </Badge>
-                    <Badge variant={restaurant.is_verified ? "default" : "outline"}>
-                      {restaurant.is_verified ? 'Verified' : 'Unverified'}
+                    <Badge variant={spot.is_verified ? "default" : "outline"}>
+                      {spot.is_verified ? 'Verified' : 'Unverified'}
                     </Badge>
                   </div>
                 </div>
                 <div className="text-sm text-gray-500">
-                  Rating: {restaurant.average_rating?.toFixed(1) || '0.0'} ({restaurant.total_reviews || 0} reviews)
+                  Rating: {spot.average_rating?.toFixed(1) || '0.0'} ({spot.total_reviews || 0} reviews)
                 </div>
               </div>
             ))}

@@ -13,7 +13,7 @@ interface ActivityItem {
   type: 'review' | 'like' | 'bookmark';
   created_at: string;
   restaurant_name: string;
-  restaurant_id: string;
+  spot_id: string;
   rating?: number;
   title?: string;
   likes_count?: number;
@@ -40,7 +40,7 @@ const ActivityFeed = () => {
           title,
           rating,
           created_at,
-          restaurants (id, name)
+          spots (id, name)
         `)
         .eq('user_id', user?.id)
         .order('created_at', { ascending: false })
@@ -54,7 +54,7 @@ const ActivityFeed = () => {
         .select(`
           id,
           created_at,
-          restaurants (id, name)
+          spots (id, name)
         `)
         .eq('user_id', user?.id)
         .order('created_at', { ascending: false })
@@ -69,7 +69,7 @@ const ActivityFeed = () => {
           type: 'review' as const,
           created_at: review.created_at,
           restaurant_name: review.restaurants.name,
-          restaurant_id: review.restaurants.id,
+          spot_id: review.restaurants.id,
           rating: review.rating,
           title: review.title
         })) || []),
@@ -78,7 +78,7 @@ const ActivityFeed = () => {
           type: 'bookmark' as const,
           created_at: bookmark.created_at,
           restaurant_name: bookmark.restaurants.name,
-          restaurant_id: bookmark.restaurants.id
+          spot_id: bookmark.restaurants.id
         })) || [])
       ].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
 
@@ -159,7 +159,7 @@ const ActivityFeed = () => {
                 </div>
                 <div className="flex-1 min-w-0">
                   <Link 
-                    to={`/restaurants/${activity.restaurant_id}`}
+                    to={`/restaurants/${activity.spot_id}`}
                     className="text-sm font-medium text-gray-900 hover:text-green-600"
                   >
                     {getActivityText(activity)}

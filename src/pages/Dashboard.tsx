@@ -14,9 +14,9 @@ import { Menu, Plus, Award, Dice6, MapPin, Trophy } from 'lucide-react';
 interface Profile {
   first_name: string | null;
   surname: string | null;
-  full_name: string | null;
+  display_name: string | null;
   current_level: string;
-  level_points: number;
+  points: number;
   review_count: number;
 }
 
@@ -54,7 +54,7 @@ const Dashboard = () => {
     try {
       const { data, error } = await supabase
         .from('profiles')
-        .select('first_name, surname, full_name, current_level, level_points, review_count')
+        .select('first_name, surname, display_name, current_level, points, review_count')
         .eq('id', user?.id)
         .single();
 
@@ -89,12 +89,12 @@ const Dashboard = () => {
     
     const currentLevelPoints = levels[currentIndex].pointsRequired;
     const nextLevelPoints = nextLevel.pointsRequired;
-    const progress = ((profile.level_points - currentLevelPoints) / (nextLevelPoints - currentLevelPoints)) * 100;
+    const progress = ((profile.points - currentLevelPoints) / (nextLevelPoints - currentLevelPoints)) * 100;
     
     return {
       progress: Math.min(Math.max(progress, 0), 100),
       nextLevel,
-      pointsToNext: nextLevelPoints - profile.level_points
+      pointsToNext: nextLevelPoints - profile.points
     };
   };
 
@@ -192,7 +192,7 @@ const Dashboard = () => {
                       <Badge className={levels.find(l => l.name === profile?.current_level)?.color || 'bg-gray-100'}>
                         {profile?.current_level || 'Foodie'}
                       </Badge>
-                      <p className="text-sm text-green-700 mt-1">{profile?.level_points || 0} XP total</p>
+                      <p className="text-sm text-green-700 mt-1">{profile?.points || 0} XP total</p>
                     </div>
                     {levelProgress.nextLevel && (
                       <div className="text-right">

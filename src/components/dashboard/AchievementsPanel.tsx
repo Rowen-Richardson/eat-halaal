@@ -66,8 +66,8 @@ const AchievementsPanel = () => {
           title: 'Level Up!',
           description: 'Reach 100 XP points',
           icon: '⭐',
-          unlocked: profileData.level_points >= 100,
-          progress: Math.min(profileData.level_points, 100),
+          unlocked: profileData.points >= 100,
+          progress: Math.min(profileData.points, 100),
           maxProgress: 100
         },
         {
@@ -75,7 +75,7 @@ const AchievementsPanel = () => {
           title: 'Social Butterfly',
           description: 'Get 10 likes on your reviews',
           icon: '🦋',
-          unlocked: false, // Will need to calculate from review_likes
+          unlocked: false, // Will need to calculate from likes
           progress: 0,
           maxProgress: 10
         }
@@ -121,7 +121,7 @@ const AchievementsPanel = () => {
 
   const levelInfo = getLevelInfo(profile.current_level);
   const progressToNext = levelInfo.next ? 
-    ((profile.level_points % levelInfo.pointsNeeded) / levelInfo.pointsNeeded) * 100 : 100;
+    ((profile.points % levelInfo.pointsNeeded) / levelInfo.pointsNeeded) * 100 : 100;
 
   return (
     <Card>
@@ -137,7 +137,7 @@ const AchievementsPanel = () => {
           <div className="flex items-center justify-between">
             <div>
               <h4 className="font-medium">{profile.current_level}</h4>
-              <p className="text-sm text-gray-600">{profile.level_points} XP</p>
+              <p className="text-sm text-gray-600">{profile.points} XP</p>
             </div>
             {levelInfo.next && (
               <Badge variant="outline" className="text-xs">
@@ -150,7 +150,7 @@ const AchievementsPanel = () => {
             <>
               <Progress value={progressToNext} className="h-2" />
               <p className="text-xs text-gray-500 text-center">
-                {levelInfo.pointsNeeded - (profile.level_points % levelInfo.pointsNeeded)} XP to next level
+                {levelInfo.pointsNeeded - (profile.points % levelInfo.pointsNeeded)} XP to next level
               </p>
             </>
           )}

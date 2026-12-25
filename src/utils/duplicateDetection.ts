@@ -31,7 +31,7 @@ export const checkForDuplicateRestaurant = async (
 
     // First, get all restaurants in the same city and province
     const { data: restaurants, error } = await supabase
-      .from('spots')
+      .from('spots_with_verification')
       .select('id, name, address, city, province')
       .eq('is_active', true)
       .ilike('city', normalizedCity)
@@ -49,9 +49,9 @@ export const checkForDuplicateRestaurant = async (
     }
 
     // Check each restaurant for potential duplicates
-    for (const restaurant of restaurants) {
-      const existingNormalizedName = restaurant.name.trim().toLowerCase().replace(/[^\w\s]/g, '');
-      const existingNormalizedAddress = restaurant.address.trim().toLowerCase().replace(/[^\w\s]/g, '');
+    for (const restaurant of spots) {
+      const existingNormalizedName = spot.name.trim().toLowerCase().replace(/[^\w\s]/g, '');
+      const existingNormalizedAddress = spot.address.trim().toLowerCase().replace(/[^\w\s]/g, '');
 
       console.log('Comparing with:', { 
         existing: { name: existingNormalizedName, address: existingNormalizedAddress },

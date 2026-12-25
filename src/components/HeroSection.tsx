@@ -45,13 +45,13 @@ const HeroSection = () => {
     try {
       // Get total restaurants
       const { count: totalRestaurants } = await supabase
-        .from('spots')
+        .from('spots_with_verification')
         .select('*', { count: 'exact', head: true })
         .eq('is_active', true);
 
       // Get halal certified restaurants
       const { count: halalCertified } = await supabase
-        .from('spots')
+        .from('spots_with_verification')
         .select('*', { count: 'exact', head: true })
         .eq('is_active', true)
         .eq('is_halaal_certified', true);
@@ -72,7 +72,7 @@ const HeroSection = () => {
   };
 
   const handleNearbyRestaurantsFound = (restaurants: any[]) => {
-    setNearbyRestaurants(restaurants);
+    setNearbyRestaurants(spots);
     setShowNearbyResults(true);
     setShowRoulette(false);
   };
@@ -185,8 +185,8 @@ const HeroSection = () => {
           <div className="mb-8">
             <h2 className="text-2xl font-bold text-gray-900 mb-6">Restaurants Near You</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-6">
-              {nearbyRestaurants.map((restaurant: any) => (
-                <RestaurantCard key={restaurant.id} restaurant={restaurant} />
+              {nearbyRestaurants.map((spot: any) => (
+                <RestaurantCard key={spot.id} restaurant={restaurant} />
               ))}
             </div>
             <Button 

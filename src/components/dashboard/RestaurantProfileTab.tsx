@@ -26,7 +26,7 @@ import {
 } from 'lucide-react';
 
 interface RestaurantProfileTabProps {
-  restaurant: any;
+  spot: any;
 }
 
 const RestaurantProfileTab = ({ restaurant }: RestaurantProfileTabProps) => {
@@ -75,12 +75,12 @@ const RestaurantProfileTab = ({ restaurant }: RestaurantProfileTabProps) => {
           pickup_available: formData.pickup_available,
           opening_hours: formData.opening_hours
         })
-        .eq('id', restaurant.id);
+        .eq('id', spot.id);
 
       if (error) throw error;
       toast.success('Restaurant profile updated successfully');
     } catch (error: any) {
-      console.error('Error updating restaurant:', error);
+      console.error('Error updating spot:', error);
       toast.error('Failed to update restaurant profile');
     } finally {
       setSaving(false);
@@ -176,7 +176,7 @@ const RestaurantProfileTab = ({ restaurant }: RestaurantProfileTabProps) => {
               id="description"
               value={formData.description}
               onChange={(e) => handleInputChange('description', e.target.value)}
-              placeholder="Describe your restaurant..."
+              placeholder="Describe your spot..."
               rows={4}
             />
           </div>
@@ -198,7 +198,7 @@ const RestaurantProfileTab = ({ restaurant }: RestaurantProfileTabProps) => {
                 id="website"
                 value={formData.website}
                 onChange={(e) => handleInputChange('website', e.target.value)}
-                placeholder="https://yourrestaurant.com"
+                placeholder="https://yourspot.com"
               />
             </div>
           </div>

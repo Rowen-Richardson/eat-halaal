@@ -17,7 +17,7 @@ import {
 import { supabase } from '@/integrations/supabase/client';
 
 interface RestaurantHomeTabProps {
-  restaurant: any;
+  spot: any;
 }
 
 const RestaurantHomeTab = ({ restaurant }: RestaurantHomeTabProps) => {
@@ -44,7 +44,7 @@ const RestaurantHomeTab = ({ restaurant }: RestaurantHomeTabProps) => {
       const { data: analyticsData } = await supabase
         .from('spot_analytics')
         .select('views, profile_visits')
-        .eq('restaurant_id', restaurant.id)
+        .eq('spot_id', spot.id)
         .gte('date', startOfMonth.toISOString());
 
       const totalViews = analyticsData?.reduce((sum, day) => sum + (day.views || 0), 0) || 0;

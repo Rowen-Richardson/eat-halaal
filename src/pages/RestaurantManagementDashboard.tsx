@@ -26,8 +26,8 @@ interface Restaurant {
   average_rating: number;
   total_reviews: number;
   opening_hours: any;
-  claim_status: string;
-  owner_id: string;
+  listing_status: string;
+  claimed_by: string;
   subscription_tier: string;
 }
 
@@ -49,9 +49,8 @@ const RestaurantManagementDashboard = () => {
     try {
       // Check if user has access to this restaurant
       const { data: accessData, error: accessError } = await supabase
-        .rpc('can_access_restaurant_dashboard', {
-          _user_id: user?.id,
-          _restaurant_id: id
+        .rpc('is_spot_owner', {
+          p_spot_id: id
         });
 
       if (accessError) {
@@ -66,7 +65,7 @@ const RestaurantManagementDashboard = () => {
       if (accessData) {
         // Fetch restaurant details
         const { data: restaurantData, error: restaurantError } = await supabase
-          .from('spots')
+          .from('spots_with_verification')
           .select('*')
           .eq('id', id)
           .single();
@@ -132,16 +131,16 @@ const RestaurantManagementDashboard = () => {
           
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-3xl font-bold text-gray-900">{restaurant.name}</h1>
-              <p className="text-gray-600">{restaurant.address}, {restaurant.city}</p>
+              <h1 className="text-3xl font-bold text-gray-900">{spot.name}</h1>
+              <p className="text-gray-600">{spot.address}, {spot.city}</p>
             </div>
             <div className="flex gap-2">
-              {restaurant.is_verified && (
+              {spot.is_verified && (
                 <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
                   Verified
                 </span>
               )}
-              {restaurant.is_halaal_certified && (
+              {spot.is_halaal_certified && (
                 <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
                   Halaal Certified
                 </span>
