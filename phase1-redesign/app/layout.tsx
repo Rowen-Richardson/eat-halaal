@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
+import { Suspense } from "react";
 import "./globals.css";
-import { Footer } from "@/components/footer";
-import { SiteHeader } from "@/components/site-header";
+import { AppChrome } from "@/components/app-chrome";
 
 export const metadata = {
   title: "Eat Halaal",
@@ -15,9 +15,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <body suppressHydrationWarning>
-        <SiteHeader />
-        {children}
-        <Footer />
+        <Suspense fallback={children}>
+          <AppChrome>{children}</AppChrome>
+        </Suspense>
       </body>
     </html>
   );

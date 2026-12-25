@@ -1,16 +1,25 @@
 import Link from "next/link";
 import { BrandLink } from "@/components/brand";
-import { Suspense } from "react";
+import { createClient } from "@/lib/supabase/server";
 
-const spots: Record<string, { name: string; area: string; type: string; quote: string; finder: string }> = {
-  "corner-grill": { name: "Corner Grill", area: "BENONI", type: "GRILL", quote: "Order the lamb chops, trust me.", finder: "Aisha, first to find it" },
-  "chai-room": { name: "Chai Room", area: "BOKSBURG", type: "CAFÉ", quote: "The chai is worth crossing town for.", finder: "Yusuf, late-night regular" },
-  "masala-yard": { name: "Masala Yard", area: "KEMPTON PARK", type: "INDIAN", quote: "Come hungry and share everything.", finder: "Sara, photo favourite" },
-};
+export const instant = false;
 
-async function SpotPageContent({ params }: { params: Promise<{ id: string }> }) {
+export default async function SpotPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const spot = spots[id] ?? spots["corner-grill"];
+  const supabase = await createClient();
+  const { data: spot } = await supabase
+    .from("spots")
+    .select("id,name,address,city,phone,restaurant_type,image_url,listing_status,description")
+    .eq("id", id)
+    .maybeSingle();
+
+  if (!spot) {
+    return <main><h1>Spot not found</h1><Link href="/">Back to explore</Link></main>;
+  }
+
+  const address = spot.address || `${spot.name}${spot.city ? `, ${spot.city}` : ""}`;
+  const mapQuery = encodeURIComponent(address);
+  const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${mapQuery}`;
 
   return (
     <>
@@ -24,37 +33,41 @@ async function SpotPageContent({ params }: { params: Promise<{ id: string }> }) 
           </nav>
         </header>
         <section className="web-spot">
-          <div className="spot-photo">Food photo</div>
+          <div className="spot-photo">{spot.image_url ? <img src={spot.image_url} alt={`${spot.name} cover`} /> : "No photo"}</div>
           <div className="spot-details">
-            <h1>{spot.name}</h1><p className="location">{spot.area} · {spot.type}</p>
-            <div className="rule-copy"><h2>Community suggested, not yet verified</h2><p>Menu and directions unlock once it is verified.</p></div>
-            <blockquote>&quot;{spot.quote}&quot;</blockquote><cite>{spot.finder}</cite>
-            <p className="visited">4 people have been. Be the fifth.</p>
-            <button className="bottom-action">I have been here</button>
+            <h1>{spot.name}</h1>
+            <p className="location">{spot.city || "South Africa"} · {spot.restaurant_type || "Restaurant"}</p>
+            <div className="rule-copy"><h2>{spot.listing_status === "suggested" ? "Community suggested" : spot.listing_status}</h2></div>
+            {spot.description && <blockquote>&quot;{spot.description}&quot;</blockquote>}
+            {spot.phone && <p>{spot.phone}</p>}
+            <button className="bottom-action text-fill">I have been here</button>
+            <div className="spot-map">
+              <iframe title={`Map for ${spot.name}`} src={`https://www.google.com/maps?q=${mapQuery}&output=embed`} loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
+              <div className="map-details">
+                <p>{address}</p>
+                <a href={directionsUrl} target="_blank" rel="noreferrer">Get directions</a>
+              </div>
+            </div>
           </div>
         </section>
       </main>
 
       <main className="mobile-layout mobile-spot">
         <Link className="mobile-back" href="/" aria-label="Back">←</Link>
-        <div className="mobile-spot-photo">Food photo</div>
+        <div className="mobile-spot-photo">{spot.image_url ? <img src={spot.image_url} alt={`${spot.name} cover`} /> : "No photo"}</div>
         <section>
-          <h1>{spot.name}</h1><p className="location">{spot.area} · {spot.type}</p>
-          <div className="rule-copy"><h2>Community suggested, not yet verified</h2><p>Menu and directions unlock once it is verified.</p></div>
-          <blockquote>&quot;{spot.quote}&quot;<cite>{spot.finder}</cite></blockquote>
-          <h2>4 people have been. Be the fifth.</h2>
-          <div className="stamps"><i/><i/><i/><i/><i/><i/><i/><i/><i/><i/></div>
+          <h1>{spot.name}</h1>
+          <p className="location">{spot.city || "South Africa"} · {spot.restaurant_type || "Restaurant"}</p>
+          <div className="rule-copy"><h2>{spot.listing_status === "suggested" ? "Community suggested" : spot.listing_status}</h2></div>
+          {spot.description && <blockquote>&quot;{spot.description}&quot;</blockquote>}
+          {spot.phone && <p>{spot.phone}</p>}
+          <div className="spot-map">
+            <iframe title={`Map for ${spot.name}`} src={`https://www.google.com/maps?q=${mapQuery}&output=embed`} loading="lazy" />
+            <div className="map-details"><p>{address}</p><a href={directionsUrl} target="_blank" rel="noreferrer">Get directions</a></div>
+          </div>
         </section>
-        <button className="mobile-have-been">I have been here</button>
+        <button className="mobile-have-been text-fill">I have been here</button>
       </main>
     </>
-  );
-}
-
-export default function SpotPage({ params }: { params: Promise<{ id: string }> }) {
-  return (
-    <Suspense fallback={<main>Loading spot…</main>}>
-      <SpotPageContent params={params} />
-    </Suspense>
   );
 }
