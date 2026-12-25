@@ -1,67 +1,154 @@
--- Public restaurant details added to the redesigned spots model.
-alter table public.spots
-  add column if not exists province text,
-  add column if not exists postal_code text,
-  add column if not exists phone text,
-  add column if not exists email text,
-  add column if not exists website text,
-  add column if not exists instagram text,
-  add column if not exists facebook text,
-  add column if not exists tiktok text,
-  add column if not exists restaurant_type text,
-  add column if not exists cuisine_type text,
-  add column if not exists price_range text,
-  add column if not exists opening_hours jsonb default '{}'::jsonb,
-  add column if not exists delivery_services jsonb default '[]'::jsonb,
-  add column if not exists is_active boolean not null default true,
-  add column if not exists average_rating numeric(3,2) not null default 0,
-  add column if not exists total_reviews integer not null default 0,
-  add column if not exists image_url text,
-  add column if not exists claim_status text,
-  add column if not exists owner_id uuid references auth.users(id);
+-- Adds what the existing app needs on top of 001-005. Canonical names only:
+-- spots, spot_id, claims, want_to_go, likes, follows.
 
-create or replace function public.sync_spot_owner()
-returns trigger
-language plpgsql
-security definer
-set search_path = public
-as $$
+-- Fixes to 005 -------------------------------------------------------------
+create or replace function public.handle_new_user()
+returns trigger language plpgsql security definer set search_path = public as $$
+declare v_name text;
 begin
-  if new.owner_id is not null then
-    new.claimed_by = new.owner_id;
-  elsif new.claimed_by is not null then
-    new.owner_id = new.claimed_by;
+  v_name := nullif(btrim(coalesce(new.raw_user_meta_data->>'name',
+                                  new.raw_user_meta_data->>'full_name')), '');
+  if v_name is null or lower(v_name) = lower(btrim(coalesce(new.email, ''))) then
+    v_name := 'Halaal member';
   end if;
+  insert into public.profiles (id, display_name) values (new.id, v_name)
+  on conflict (id) do nothing;
+  insert into public.user_roles (user_id, role) values (new.id, 'diner')
+  on conflict do nothing;
   return new;
-end;
+end $$;
+
+-- Staff can resolve reports (the RLS policy limits this to staff and admins).
+grant update (status) on public.reports to authenticated;
+
+-- Helpers ------------------------------------------------------------------
+create function public.is_spot_owner(p_spot_id uuid)
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.spots
+                 where id = p_spot_id and claimed_by = auth.uid());
 $$;
 
-drop trigger if exists spots_sync_owner on public.spots;
-create trigger spots_sync_owner
-before insert or update on public.spots
-for each row execute function public.sync_spot_owner();
+-- Profiles -----------------------------------------------------------------
+alter table public.profiles add column location text;
+grant update (location) on public.profiles to authenticated;
 
-create table if not exists public.menu_items (
+-- Private details never go on the publicly readable profile.
+create table public.profile_private (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  cell_number text
+);
+
+-- Restaurants --------------------------------------------------------------
+alter table public.spots
+  add column province text,
+  add column postal_code text,
+  add column phone text,
+  add column email text,
+  add column website text check (website is null or website ~* '^https?://'),
+  add column instagram text,
+  add column facebook text,
+  add column tiktok text,
+  add column restaurant_type text,
+  add column cuisine_type text,
+  add column price_range text check (price_range in ('R', 'RR', 'RRR', 'RRRR')),
+  add column opening_hours jsonb not null default '{}'::jsonb,
+  add column delivery_services jsonb not null default '[]'::jsonb,
+  add column image_url text,
+  add column google_place_id text,
+  add column is_active boolean not null default true;
+
+grant insert (province, postal_code, phone, email, website, instagram, facebook,
+  tiktok, restaurant_type, cuisine_type, price_range, opening_hours,
+  delivery_services, image_url, google_place_id) on public.spots to authenticated;
+grant update (province, postal_code, phone, email, website, instagram, facebook,
+  tiktok, restaurant_type, cuisine_type, price_range, opening_hours,
+  delivery_services, image_url, google_place_id, is_active)
+  on public.spots to authenticated;
+
+create policy "spots claimed owner update" on public.spots for update to authenticated
+  using (claimed_by = auth.uid()) with check (claimed_by = auth.uid());
+
+-- A verified listing cannot quietly become a different business.
+create function public.guard_spot_changes()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null or public.is_admin() then return new; end if;
+  if new.is_active is distinct from old.is_active then
+    raise exception 'only admins can activate or deactivate a listing';
+  end if;
+  if public.spot_is_verified(old.id) and
+     (new.name, new.address, new.city, new.latitude, new.longitude, new.google_place_id)
+     is distinct from
+     (old.name, old.address, old.city, old.latitude, old.longitude, old.google_place_id) then
+    raise exception 'ask an admin to change the name or location of a verified restaurant';
+  end if;
+  return new;
+end $$;
+create trigger spots_guard before update on public.spots
+for each row execute function public.guard_spot_changes();
+
+-- Reviews and posts --------------------------------------------------------
+alter table public.reviews
+  add column title text,
+  add column tiktok_url text
+    check (tiktok_url is null or tiktok_url ~* '^https://(www\.|vm\.)?tiktok\.com/');
+grant insert (title, tiktok_url), update (title, tiktok_url)
+  on public.reviews to authenticated;
+
+create policy "owners cannot review their own restaurant" on public.reviews
+  as restrictive for insert to authenticated
+  with check (not public.is_spot_owner(spot_id));
+
+alter table public.posts
+  add column title text,
+  add column image_path text,
+  add column post_type text;
+grant insert (title, image_path, post_type), update (title, image_path, post_type)
+  on public.posts to authenticated;
+
+-- One view for listings: verification and ratings are calculated, never stored.
+drop view public.spots_with_verification;
+create view public.spots_with_verification with (security_invoker = true) as
+select s.*,
+  public.spot_is_verified(s.id) as is_verified,
+  coalesce((select round(avg(r.rating), 2) from public.reviews r
+            where r.spot_id = s.id and not r.is_hidden), 0) as average_rating,
+  (select count(*) from public.reviews r
+   where r.spot_id = s.id and not r.is_hidden)::integer as total_reviews
+from public.spots s;
+revoke all on public.spots_with_verification from public, anon, authenticated;
+grant select on public.spots_with_verification to anon, authenticated, service_role;
+
+-- Claims -------------------------------------------------------------------
+alter table public.claims
+  add column business_email text,
+  add column ownership_document_path text,
+  add column rejection_reason text,
+  add constraint claims_document_in_own_folder check (
+    ownership_document_path is null
+    or split_part(ownership_document_path, '/', 1) = claimant_id::text);
+grant insert (business_email, ownership_document_path) on public.claims to authenticated;
+
+-- Menu, promotions, staff --------------------------------------------------
+create table public.menu_items (
   id uuid primary key default gen_random_uuid(),
-  spot_id uuid references public.spots(id) on delete cascade,
-  restaurant_id uuid references public.spots(id) on delete cascade,
+  spot_id uuid not null references public.spots(id) on delete cascade,
   name text not null,
   description text,
-  price numeric(10,2),
+  price numeric(10,2) check (price >= 0),
   category text,
   spice_level text,
   is_available boolean not null default true,
   image_url text,
-  allergens text[] default '{}',
+  allergens text[] not null default '{}',
   view_count integer not null default 0,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
 
-create table if not exists public.promotions (
+create table public.promotions (
   id uuid primary key default gen_random_uuid(),
-  spot_id uuid references public.spots(id) on delete cascade,
-  restaurant_id uuid references public.spots(id) on delete cascade,
+  spot_id uuid not null references public.spots(id) on delete cascade,
   title text not null,
   description text,
   content_url text,
@@ -69,19 +156,19 @@ create table if not exists public.promotions (
   target_region text,
   start_date timestamptz not null,
   end_date timestamptz not null,
-  budget numeric(10,2),
+  budget numeric(10,2) check (budget >= 0),
   status text not null default 'draft'
     check (status in ('draft', 'active', 'paused', 'completed')),
   click_count integer not null default 0,
   view_count integer not null default 0,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  check (end_date > start_date)
 );
 
-create table if not exists public.staff (
+create table public.staff (
   id uuid primary key default gen_random_uuid(),
-  spot_id uuid references public.spots(id) on delete cascade,
-  restaurant_id uuid references public.spots(id) on delete cascade,
+  spot_id uuid not null references public.spots(id) on delete cascade,
   name text not null,
   role text not null,
   photo_url text,
@@ -90,21 +177,15 @@ create table if not exists public.staff (
   created_at timestamptz not null default now()
 );
 
-create table if not exists public.promotion_analytics (
-  id uuid primary key default gen_random_uuid(),
-  promotion_id uuid not null references public.promotions(id) on delete cascade,
-  views integer not null default 0,
-  clicks integer not null default 0,
-  conversions integer not null default 0,
-  date date not null,
-  created_at timestamptz not null default now(),
-  unique (promotion_id, date)
-);
+create trigger menu_items_updated_at before update on public.menu_items
+for each row execute function public.touch_updated_at();
+create trigger promotions_updated_at before update on public.promotions
+for each row execute function public.touch_updated_at();
 
-create table if not exists public.spot_analytics (
+-- Analytics, notifications, searches, roulette -----------------------------
+create table public.spot_analytics (
   id uuid primary key default gen_random_uuid(),
-  spot_id uuid references public.spots(id) on delete cascade,
-  restaurant_id uuid references public.spots(id) on delete cascade,
+  spot_id uuid not null references public.spots(id) on delete cascade,
   date date not null,
   views integer not null default 0,
   profile_visits integer not null default 0,
@@ -113,11 +194,10 @@ create table if not exists public.spot_analytics (
   website_clicks integer not null default 0,
   phone_clicks integer not null default 0,
   direction_clicks integer not null default 0,
-  created_at timestamptz not null default now(),
   unique (spot_id, date)
 );
 
-create table if not exists public.notifications (
+create table public.notifications (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
   type text not null,
@@ -128,7 +208,7 @@ create table if not exists public.notifications (
   created_at timestamptz not null default now()
 );
 
-create table if not exists public.saved_searches (
+create table public.saved_searches (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
   name text not null,
@@ -138,222 +218,174 @@ create table if not exists public.saved_searches (
   updated_at timestamptz not null default now()
 );
 
-create table if not exists public.roulette_history (
+create table public.roulette_history (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
-  spot_id uuid references public.spots(id) on delete cascade,
-  restaurant_id uuid references public.spots(id) on delete cascade,
+  spot_id uuid not null references public.spots(id) on delete cascade,
   created_at timestamptz not null default now()
 );
 
--- Compatibility identifiers let the kept main app migrate incrementally while
--- canonical redesigned identifiers remain spot_id/user/target_id.
-alter table public.claims
-  add column if not exists restaurant_id uuid references public.spots(id),
-  add column if not exists user_id uuid references auth.users(id),
-  add column if not exists business_email text,
-  add column if not exists business_phone text,
-  add column if not exists proof_of_ownership_url text,
-  add column if not exists halaal_certificate_url text,
-  add column if not exists additional_notes text;
-alter table public.claims alter column spot_id drop not null;
-alter table public.claims alter column claimant_id drop not null;
-
-alter table public.reviews
-  add column if not exists title text,
-  add column if not exists content text,
-  add column if not exists photos text[] default '{}',
-  add column if not exists tiktok_url text,
-  add column if not exists is_featured boolean not null default false,
-  add column if not exists is_flagged boolean not null default false;
-
-alter table public.want_to_go
-  add column if not exists restaurant_id uuid references public.spots(id);
-
-alter table public.likes
-  add column if not exists review_id uuid references public.reviews(id) on delete cascade;
-
-alter table public.follows
-  add column if not exists following_id uuid references auth.users(id) on delete cascade;
-
-create or replace function public.sync_app_compatibility()
-returns trigger
-language plpgsql
-security definer
-set search_path = public
-as $$
+-- Counters change only through these functions. Counts are indicative: anyone
+-- can call them, so do not bill on them.
+create function public.track_spot_view(p_spot_id uuid, p_activity text default 'views')
+returns void language plpgsql security definer set search_path = public as $$
 begin
-  if tg_table_name = 'claims' then
-    if new.restaurant_id is not null then new.spot_id = new.restaurant_id; end if;
-    if new.spot_id is not null then new.restaurant_id = new.spot_id; end if;
-    if new.user_id is not null then new.claimant_id = new.user_id; end if;
-    if new.claimant_id is not null then new.user_id = new.claimant_id; end if;
-  elsif tg_table_name = 'want_to_go' then
-    if new.restaurant_id is not null then new.spot_id = new.restaurant_id; end if;
-    if new.spot_id is not null then new.restaurant_id = new.spot_id; end if;
-  elsif tg_table_name = 'likes' then
-    if new.review_id is not null then
-      new.target_type = 'review';
-      new.target_id = new.review_id;
-    elsif new.target_type = 'review' then
-      new.review_id = new.target_id;
-    end if;
-  elsif tg_table_name = 'follows' then
-    if new.following_id is not null then new.followee_id = new.following_id; end if;
-    if new.followee_id is not null then new.following_id = new.followee_id; end if;
-  elsif tg_table_name = 'menu_items' then
-    if new.restaurant_id is not null then new.spot_id = new.restaurant_id; end if;
-    if new.spot_id is not null then new.restaurant_id = new.spot_id; end if;
-  elsif tg_table_name = 'promotions' then
-    if new.restaurant_id is not null then new.spot_id = new.restaurant_id; end if;
-    if new.spot_id is not null then new.restaurant_id = new.spot_id; end if;
-  elsif tg_table_name = 'staff' then
-    if new.restaurant_id is not null then new.spot_id = new.restaurant_id; end if;
-    if new.spot_id is not null then new.restaurant_id = new.spot_id; end if;
-  elsif tg_table_name = 'spot_analytics' then
-    if new.restaurant_id is not null then new.spot_id = new.restaurant_id; end if;
-    if new.spot_id is not null then new.restaurant_id = new.spot_id; end if;
-  elsif tg_table_name = 'roulette_history' then
-    if new.restaurant_id is not null then new.spot_id = new.restaurant_id; end if;
-    if new.spot_id is not null then new.restaurant_id = new.spot_id; end if;
+  if p_activity not in ('views', 'profile_visits', 'menu_views', 'contact_clicks',
+                        'website_clicks', 'phone_clicks', 'direction_clicks') then
+    raise exception 'unknown activity';
+  end if;
+  execute format(
+    'insert into public.spot_analytics (spot_id, date, %1$I) values ($1, $2, 1)
+     on conflict (spot_id, date) do update set %1$I = spot_analytics.%1$I + 1', p_activity)
+  using p_spot_id, (now() at time zone 'Africa/Johannesburg')::date;
+end $$;
+
+create function public.track_menu_item_view(p_item_id uuid)
+returns void language sql security definer set search_path = public as $$
+  update public.menu_items set view_count = view_count + 1
+  where id = p_item_id and is_available;
+$$;
+
+create function public.track_promotion(p_promotion_id uuid, p_click boolean default false)
+returns void language sql security definer set search_path = public as $$
+  update public.promotions
+  set view_count = view_count + (not p_click)::int,
+      click_count = click_count + p_click::int
+  where id = p_promotion_id and status = 'active';
+$$;
+
+-- Points: once per person, per restaurant, per kind of action ---------------
+create table public.point_awards (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  spot_id uuid not null references public.spots(id) on delete cascade,
+  reason text not null check (reason in ('review', 'visit')),
+  points integer not null,
+  created_at timestamptz not null default now(),
+  primary key (user_id, spot_id, reason)
+);
+
+create function public.award_points_once()
+returns trigger language plpgsql security definer set search_path = public as $$
+declare
+  v_reason text := case tg_table_name when 'reviews' then 'review' else 'visit' end;
+  v_points integer := case tg_table_name when 'reviews' then 10 else 5 end;
+begin
+  insert into public.point_awards (user_id, spot_id, reason, points)
+  values (new.user_id, new.spot_id, v_reason, v_points)
+  on conflict do nothing;
+  if found then
+    update public.profiles set points = points + v_points where id = new.user_id;
   end if;
   return new;
-end;
-$$;
-
-drop trigger if exists claims_app_compatibility on public.claims;
-create trigger claims_app_compatibility before insert or update on public.claims
-for each row execute function public.sync_app_compatibility();
-drop trigger if exists want_to_go_app_compatibility on public.want_to_go;
-create trigger want_to_go_app_compatibility before insert or update on public.want_to_go
-for each row execute function public.sync_app_compatibility();
-drop trigger if exists likes_app_compatibility on public.likes;
-create trigger likes_app_compatibility before insert or update on public.likes
-for each row execute function public.sync_app_compatibility();
-drop trigger if exists follows_app_compatibility on public.follows;
-create trigger follows_app_compatibility before insert or update on public.follows
-for each row execute function public.sync_app_compatibility();
-drop trigger if exists menu_items_app_compatibility on public.menu_items;
-create trigger menu_items_app_compatibility before insert or update on public.menu_items
-for each row execute function public.sync_app_compatibility();
-drop trigger if exists promotions_app_compatibility on public.promotions;
-create trigger promotions_app_compatibility before insert or update on public.promotions
-for each row execute function public.sync_app_compatibility();
-drop trigger if exists staff_app_compatibility on public.staff;
-create trigger staff_app_compatibility before insert or update on public.staff
-for each row execute function public.sync_app_compatibility();
-drop trigger if exists spot_analytics_app_compatibility on public.spot_analytics;
-create trigger spot_analytics_app_compatibility before insert or update on public.spot_analytics
-for each row execute function public.sync_app_compatibility();
-drop trigger if exists roulette_history_app_compatibility on public.roulette_history;
-create trigger roulette_history_app_compatibility before insert or update on public.roulette_history
-for each row execute function public.sync_app_compatibility();
-
--- Database-owned points. Direct profile updates are revoked in 004; these
--- triggers are the only application-facing point-award mechanism.
-create or replace function public.award_points(p_user_id uuid, p_points integer)
-returns void
-language plpgsql
-security definer
-set search_path = public
-as $$
-begin
-  update public.profiles
-  set points = points + greatest(p_points, 0), updated_at = now()
-  where id = p_user_id;
-end;
-$$;
-
-create or replace function public.award_review_points()
-returns trigger
-language plpgsql
-security definer
-set search_path = public
-as $$
-begin
-  perform public.award_points(new.user_id, 10);
-  return new;
-end;
-$$;
-
-create or replace function public.award_visit_points()
-returns trigger
-language plpgsql
-security definer
-set search_path = public
-as $$
-begin
-  perform public.award_points(new.user_id, 5);
-  return new;
-end;
-$$;
-
-drop trigger if exists reviews_award_points on public.reviews;
+end $$;
 create trigger reviews_award_points after insert on public.reviews
-for each row execute function public.award_review_points();
-drop trigger if exists visits_award_points on public.visits;
+for each row execute function public.award_points_once();
 create trigger visits_award_points after insert on public.visits
-for each row execute function public.award_visit_points();
+for each row execute function public.award_points_once();
 
--- Private ownership and certificate documents.
-insert into storage.buckets (id, name, public)
-values ('ownership-documents', 'ownership-documents', false)
-on conflict (id) do update set public = false;
-
-insert into storage.buckets (id, name, public)
-values
-  ('avatars', 'avatars', true),
-  ('review-images', 'review-images', true),
-  ('restaurant-media', 'restaurant-media', true)
-on conflict (id) do nothing;
-
-drop policy if exists "ownership documents owner or admin read" on storage.objects;
-create policy "ownership documents owner or admin read" on storage.objects
-for select using (
-  bucket_id = 'ownership-documents'
-  and (
-    (storage.foldername(name))[1] = auth.uid()::text
-    or public.is_admin()
-  )
-);
-
-drop policy if exists "ownership documents owner insert" on storage.objects;
-create policy "ownership documents owner insert" on storage.objects
-for insert to authenticated with check (
-  bucket_id = 'ownership-documents'
-  and (storage.foldername(name))[1] = auth.uid()::text
-);
-
-drop policy if exists "ownership documents admin delete" on storage.objects;
-create policy "ownership documents admin delete" on storage.objects
-for delete to authenticated using (
-  bucket_id = 'ownership-documents' and public.is_admin()
-);
-
--- RLS for newly introduced tables.
+-- Access rules -------------------------------------------------------------
+alter table public.profile_private enable row level security;
 alter table public.menu_items enable row level security;
 alter table public.promotions enable row level security;
 alter table public.staff enable row level security;
-alter table public.promotion_analytics enable row level security;
 alter table public.spot_analytics enable row level security;
 alter table public.notifications enable row level security;
 alter table public.saved_searches enable row level security;
 alter table public.roulette_history enable row level security;
+alter table public.point_awards enable row level security;
 
-create policy "menu public read" on public.menu_items for select using (is_available or public.is_admin());
-create policy "promotions public read" on public.promotions for select using (status = 'active');
-create policy "staff public read" on public.staff for select using (true);
-create policy "notifications own read" on public.notifications for select using (user_id = auth.uid());
+create policy "own private details" on public.profile_private for all to authenticated
+  using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+create policy "menu read" on public.menu_items for select
+  using (is_available or public.is_spot_owner(spot_id) or public.is_admin());
+create policy "menu owner write" on public.menu_items for all to authenticated
+  using (public.is_spot_owner(spot_id) or public.is_admin())
+  with check (public.is_spot_owner(spot_id) or public.is_admin());
+
+create policy "promotions read" on public.promotions for select
+  using (status = 'active' or public.is_spot_owner(spot_id) or public.is_admin());
+create policy "promotions owner write" on public.promotions for all to authenticated
+  using (public.is_spot_owner(spot_id) or public.is_admin())
+  with check (public.is_spot_owner(spot_id) or public.is_admin());
+
+create policy "staff read" on public.staff for select using (true);
+create policy "staff owner write" on public.staff for all to authenticated
+  using (public.is_spot_owner(spot_id) or public.is_admin())
+  with check (public.is_spot_owner(spot_id) or public.is_admin());
+
+create policy "analytics owner read" on public.spot_analytics for select to authenticated
+  using (public.is_spot_owner(spot_id) or public.is_admin());
+
+create policy "notifications own read" on public.notifications for select to authenticated
+  using (user_id = auth.uid());
 create policy "notifications own update" on public.notifications for update to authenticated
   using (user_id = auth.uid()) with check (user_id = auth.uid());
-create policy "saved searches own all" on public.saved_searches for all to authenticated
-  using (user_id = auth.uid()) with check (user_id = auth.uid());
-create policy "roulette own all" on public.roulette_history for all to authenticated
-  using (user_id = auth.uid()) with check (user_id = auth.uid());
 
+create policy "saved searches own" on public.saved_searches for all to authenticated
+  using (user_id = auth.uid()) with check (user_id = auth.uid());
+create policy "roulette own" on public.roulette_history for all to authenticated
+  using (user_id = auth.uid()) with check (user_id = auth.uid());
+create policy "points own read" on public.point_awards for select to authenticated
+  using (user_id = auth.uid());
+
+-- Explicit API grants ------------------------------------------------------
+revoke all on public.profile_private, public.menu_items, public.promotions,
+  public.staff, public.spot_analytics, public.notifications, public.saved_searches,
+  public.roulette_history, public.point_awards from anon, authenticated;
+grant select, insert, update, delete on public.profile_private to authenticated;
 grant select on public.menu_items, public.promotions, public.staff to anon, authenticated;
-grant select, insert, update, delete on public.menu_items, public.promotions, public.staff to authenticated;
-grant select on public.promotion_analytics, public.spot_analytics to authenticated;
-grant select, update on public.notifications to authenticated;
-grant select, insert, update, delete on public.saved_searches, public.roulette_history to authenticated;
-revoke execute on function public.award_points(uuid, integer) from public, anon, authenticated;
+grant insert (spot_id, name, description, price, category, spice_level, is_available,
+  image_url, allergens), update (name, description, price, category, spice_level,
+  is_available, image_url, allergens), delete on public.menu_items to authenticated;
+grant insert (spot_id, title, description, content_url, image_url, target_region,
+  start_date, end_date, budget, status), update (title, description, content_url,
+  image_url, target_region, start_date, end_date, budget, status), delete
+  on public.promotions to authenticated;
+grant insert, update, delete on public.staff to authenticated;
+grant select on public.spot_analytics, public.point_awards to authenticated;
+grant select, update (is_read) on public.notifications to authenticated;
+grant select, insert, update, delete on public.saved_searches to authenticated;
+grant select, insert, delete on public.roulette_history to authenticated;
+grant select, insert, update, delete on public.profile_private, public.menu_items,
+  public.promotions, public.staff, public.spot_analytics, public.notifications,
+  public.saved_searches, public.roulette_history, public.point_awards to service_role;
+
+revoke execute on function public.is_spot_owner(uuid), public.guard_spot_changes(),
+  public.track_spot_view(uuid, text), public.track_menu_item_view(uuid),
+  public.track_promotion(uuid, boolean), public.award_points_once() from public;
+grant execute on function public.is_spot_owner(uuid), public.track_spot_view(uuid, text),
+  public.track_menu_item_view(uuid), public.track_promotion(uuid, boolean)
+  to anon, authenticated, service_role;
+
+-- Files: people write only inside a folder named after their own user id -----
+insert into storage.buckets (id, name, public) values
+  ('avatars', 'avatars', true),
+  ('review-images', 'review-images', true),
+  ('restaurant-media', 'restaurant-media', true),
+  ('ownership-documents', 'ownership-documents', false)
+on conflict (id) do update set public = excluded.public;
+
+create policy "own images read" on storage.objects for select to authenticated
+  using (bucket_id in ('avatars', 'review-images', 'restaurant-media')
+         and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "own images insert" on storage.objects for insert to authenticated
+  with check (bucket_id in ('avatars', 'review-images', 'restaurant-media')
+              and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "own images update" on storage.objects for update to authenticated
+  using (bucket_id in ('avatars', 'review-images', 'restaurant-media')
+         and (storage.foldername(name))[1] = auth.uid()::text)
+  with check (bucket_id in ('avatars', 'review-images', 'restaurant-media')
+              and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "own images delete" on storage.objects for delete to authenticated
+  using (bucket_id in ('avatars', 'review-images', 'restaurant-media')
+         and ((storage.foldername(name))[1] = auth.uid()::text or public.is_admin()));
+
+create policy "ownership documents read" on storage.objects for select to authenticated
+  using (bucket_id = 'ownership-documents'
+         and ((storage.foldername(name))[1] = auth.uid()::text or public.is_admin()));
+create policy "ownership documents insert" on storage.objects for insert to authenticated
+  with check (bucket_id = 'ownership-documents'
+              and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "ownership documents admin delete" on storage.objects for delete to authenticated
+  using (bucket_id = 'ownership-documents' and public.is_admin());
