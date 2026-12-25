@@ -40,7 +40,7 @@ const DeleteReviewDialog: React.FC<DeleteReviewDialogProps> = ({
       await supabase
         .from('likes')
         .delete()
-        .eq('target_type', 'review').eq('target_id', reviewId);
+        .eq('review_id', reviewId);
 
       // Then delete the review itself
       const { error } = await supabase

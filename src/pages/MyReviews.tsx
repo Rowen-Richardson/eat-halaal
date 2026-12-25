@@ -53,7 +53,7 @@ const MyReviews = () => {
           photos,
           tiktok_url,
           created_at,
-          spots (id, name)
+          restaurants (id, name)
         `)
         .eq('user_id', user?.id)
         .order('created_at', { ascending: false });
@@ -65,7 +65,7 @@ const MyReviews = () => {
           const { data: likes } = await supabase
             .from('likes')
             .select('id')
-            .eq('target_type', 'review').eq('target_id', review.id);
+            .eq('review_id', review.id);
 
           return {
             ...review,

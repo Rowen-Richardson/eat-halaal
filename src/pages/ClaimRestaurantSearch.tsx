@@ -24,8 +24,8 @@ interface Restaurant {
   total_reviews: number;
   is_halaal_certified: boolean;
   is_verified: boolean;
-  listing_status: string;
-  claimed_by?: string;
+  claim_status: string;
+  owner_id?: string;
   phone: string;
   email: string;
   website: string;
@@ -74,10 +74,10 @@ const ClaimRestaurantSearch = () => {
     setLoading(true);
     try {
       let query = supabase
-        .from('spots_with_verification')
+        .from('spots')
         .select('*')
         .eq('is_active', true);
-
+      
       console.log('Fetching unclaimed restaurants...');
 
       const activeFilters = searchFilters || filters;
@@ -120,20 +120,20 @@ const ClaimRestaurantSearch = () => {
       const { data, error } = await query.order('average_rating', { ascending: false });
 
       if (error) throw error;
-
+      
       console.log('Raw data from database:', data);
-
+      
       // Filter to only show restaurants that can be claimed
       // This includes: unclaimed, rejected, or those without proper owner assignment
-      const unclaimedRestaurants = (data || []).filter(restaurant =>
-        spot.listing_status === 'unclaimed' ||
-        spot.listing_status === 'rejected' ||
-        (!spot.claimed_by && !['verified', 'approved', 'pending'].includes(spot.listing_status))
+      const unclaimedRestaurants = (data || []).filter(restaurant => 
+        restaurant.claim_status === 'unclaimed' || 
+        restaurant.claim_status === 'rejected' ||
+        (!restaurant.owner_id && !['verified', 'approved', 'pending'].includes(restaurant.claim_status))
       );
-
+      
       console.log('Filtered unclaimed restaurants:', unclaimedRestaurants);
-      console.log('Restaurants with rejected status:', unclaimedRestaurants.filter(r => r.listing_status === 'rejected'));
-
+      console.log('Restaurants with rejected status:', unclaimedRestaurants.filter(r => r.claim_status === 'rejected'));
+      
       setRestaurants(unclaimedRestaurants);
     } catch (error) {
       console.error('Error fetching restaurants:', error);
@@ -166,19 +166,19 @@ const ClaimRestaurantSearch = () => {
   return (
     <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-amber-50">
       <Header />
-
+      
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Header Section */}
         <div className="mb-8">
-          <Button
-            variant="ghost"
+          <Button 
+            variant="ghost" 
             onClick={() => navigate('/restaurants')}
             className="mb-4 text-green-700 hover:bg-green-50"
           >
             <ArrowLeft className="h-4 w-4 mr-2" />
             Back to All Restaurants
           </Button>
-
+          
           <div className="text-center">
             <div className="flex items-center justify-center mb-4">
               <Shield className="h-8 w-8 text-green-600 mr-3" />
@@ -187,7 +187,7 @@ const ClaimRestaurantSearch = () => {
             <p className="text-lg text-gray-600 mb-6">
               Search for your restaurant below and claim it to unlock management features
             </p>
-
+            
             {/* Quick Search */}
             <div className="max-w-md mx-auto mb-6">
               <div className="flex gap-2">
@@ -209,11 +209,11 @@ const ClaimRestaurantSearch = () => {
         <div className="flex flex-col lg:flex-row gap-8">
           {/* Sidebar with Advanced Search */}
           <div className="lg:w-1/3">
-            <AdvancedSearch
-              onSearch={handleSearch}
+            <AdvancedSearch 
+              onSearch={handleSearch} 
               initialFilters={filters}
             />
-
+            
             {/* Info Card */}
             <Card className="mt-6 bg-gradient-to-br from-blue-50 to-green-50 border-blue-200">
               <CardHeader>
@@ -275,7 +275,7 @@ const ClaimRestaurantSearch = () => {
                   <p className="text-gray-500 mb-4">
                     Try adjusting your search criteria or check back later for new listings.
                   </p>
-                  <Button
+                  <Button 
                     onClick={() => {
                       setFilters({
                         searchTerm: '',
@@ -300,9 +300,9 @@ const ClaimRestaurantSearch = () => {
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {restaurants.map((restaurant) => (
-                  <RestaurantCard
-                    key={spot.id}
-                    restaurant={restaurant}
+                  <RestaurantCard 
+                    key={restaurant.id} 
+                    restaurant={restaurant} 
                     showClaimButton={true}
                     onClaimClick={handleClaimClick}
                   />

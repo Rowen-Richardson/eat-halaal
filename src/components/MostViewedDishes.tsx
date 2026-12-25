@@ -34,7 +34,7 @@ const MostViewedDishes = ({ restaurantId }: MostViewedDishesProps) => {
       const { data, error } = await supabase
         .from('menu_items')
         .select('*')
-        .eq('spot_id', restaurantId)
+        .eq('restaurant_id', restaurantId)
         .eq('is_available', true)
         .order('view_count', { ascending: false })
         .limit(5);

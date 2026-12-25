@@ -15,7 +15,6 @@ interface SearchFilters {
   cuisineType: string;
   restaurantType: string;
   priceRange: string;
-  isHalaalCertified: boolean;
   isVerified: boolean;
   minRating: number;
   showClaimableOnly?: boolean;
@@ -34,7 +33,6 @@ const AdvancedSearch = ({ onSearch, initialFilters = {} }: AdvancedSearchProps) 
     cuisineType: '',
     restaurantType: '',
     priceRange: '',
-    isHalaalCertified: false,
     isVerified: false,
     minRating: 0,
     showClaimableOnly: false,
@@ -73,7 +71,6 @@ const AdvancedSearch = ({ onSearch, initialFilters = {} }: AdvancedSearchProps) 
       cuisineType: '',
       restaurantType: '',
       priceRange: '',
-      isHalaalCertified: false,
       isVerified: false,
       minRating: 0,
       showClaimableOnly: false
@@ -89,7 +86,6 @@ const AdvancedSearch = ({ onSearch, initialFilters = {} }: AdvancedSearchProps) 
     if (filters.cuisineType) count++;
     if (filters.restaurantType) count++;
     if (filters.priceRange) count++;
-    if (filters.isHalaalCertified) count++;
     if (filters.isVerified) count++;
     if (filters.minRating > 0) count++;
     if (filters.showClaimableOnly) count++;
@@ -219,15 +215,6 @@ const AdvancedSearch = ({ onSearch, initialFilters = {} }: AdvancedSearchProps) 
 
               {/* Checkboxes */}
               <div className="space-y-3">
-                <div className="flex items-center space-x-2">
-                  <Checkbox
-                    id="halaal"
-                    checked={filters.isHalaalCertified}
-                    onCheckedChange={(checked) => handleFilterChange('isHalaalCertified', checked)}
-                  />
-                  <Label htmlFor="halaal">Halaal Certified Only</Label>
-                </div>
-                
                 <div className="flex items-center space-x-2">
                   <Checkbox
                     id="verified"

@@ -56,9 +56,9 @@ const MenuManagement = () => {
     try {
       // Get restaurant
       const { data: restaurantData } = await supabase
-        .from('spots_with_verification')
+        .from('spots')
         .select('*')
-        .eq('claimed_by', user?.id)
+        .eq('owner_id', user?.id)
         .single();
 
       if (restaurantData) {
@@ -68,7 +68,7 @@ const MenuManagement = () => {
         const { data: menuData } = await supabase
           .from('menu_items')
           .select('*')
-          .eq('spot_id', restaurantData.id)
+          .eq('restaurant_id', restaurantData.id)
           .order('category', { ascending: true })
           .order('name', { ascending: true });
 
@@ -92,7 +92,7 @@ const MenuManagement = () => {
       spice_level: formData.spice_level || null,
       allergens: formData.allergens ? formData.allergens.split(',').map(a => a.trim()) : null,
       is_available: formData.is_available,
-      spot_id: spot.id
+      restaurant_id: restaurant.id
     };
 
     try {

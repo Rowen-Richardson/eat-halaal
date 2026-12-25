@@ -67,13 +67,13 @@ const PromotionsManager = () => {
 
     try {
       const { data: restaurantData, error } = await supabase
-        .from('spots_with_verification')
+        .from('spots')
         .select('id')
-        .eq('claimed_by', user.id)
+        .eq('owner_id', user.id)
         .maybeSingle();
 
       if (error) {
-        console.error('Error fetching spot:', error);
+        console.error('Error fetching restaurant:', error);
         toast.error('Failed to load restaurant data');
         setLoading(false);
         return;
@@ -98,7 +98,7 @@ const PromotionsManager = () => {
       const { data: promotionsData, error } = await supabase
         .from('promotions')
         .select('*')
-        .eq('spot_id', restaurantId)
+        .eq('restaurant_id', restaurantId)
         .order('created_at', { ascending: false });
 
       if (error) {
@@ -155,7 +155,7 @@ const PromotionsManager = () => {
       const { error } = await supabase
         .from('promotions')
         .insert({
-          spot_id: restaurantId,
+          restaurant_id: restaurantId,
           title: newPromotion.title,
           description: newPromotion.description,
           target_region: newPromotion.target_region,

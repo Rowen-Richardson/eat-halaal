@@ -41,7 +41,7 @@ const EditReviewDialog: React.FC<EditReviewDialogProps> = ({
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
     title: review?.title || '',
-    content: review?.body || '',
+    content: review?.content || '',
     rating: review?.rating || 5,
     tiktok_url: review?.tiktok_url || '',
   });
@@ -53,7 +53,7 @@ const EditReviewDialog: React.FC<EditReviewDialogProps> = ({
     if (review) {
       setFormData({
         title: review.title || '',
-        content: review.body || '',
+        content: review.content || '',
         rating: review.rating || 5,
         tiktok_url: review.tiktok_url || '',
       });
@@ -89,7 +89,11 @@ const EditReviewDialog: React.FC<EditReviewDialogProps> = ({
 
     if (error) throw error;
 
-    return data.path;
+    const { data: urlData } = supabase.storage
+      .from('review-images')
+      .getPublicUrl(data.path);
+
+    return urlData.publicUrl;
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -109,29 +113,22 @@ const EditReviewDialog: React.FC<EditReviewDialogProps> = ({
         );
       }
 
+      // Combine existing photos (not removed) with newly uploaded photos
+      const allPhotos = [...existingPhotos, ...uploadedPhotoUrls];
+
       const { error } = await supabase
         .from('reviews')
         .update({
           title: formData.title,
-          body: formData.body,
+          content: formData.content,
           rating: formData.rating,
           tiktok_url: formData.tiktok_url,
+          photos: allPhotos,
           updated_at: new Date().toISOString(),
         })
         .eq('id', review.id);
 
       if (error) throw error;
-
-      if (uploadedPhotoUrls.length > 0) {
-        const { data: { user } } = await supabase.auth.getUser();
-        const photoRows = uploadedPhotoUrls.map((storagePath) => ({
-          review_id: review.id,
-          uploader_id: user?.id,
-          storage_path: storagePath,
-        }));
-        const { error: photosError } = await supabase.from('photos').insert(photoRows);
-        if (photosError) throw photosError;
-      }
 
       toast({
         title: 'Success',
@@ -195,7 +192,7 @@ const EditReviewDialog: React.FC<EditReviewDialogProps> = ({
             <Label htmlFor="content">Review</Label>
             <Textarea
               id="content"
-              value={formData.body}
+              value={formData.content}
               onChange={(e) => setFormData(prev => ({ ...prev, content: e.target.value }))}
               placeholder="Share your experience..."
               rows={4}

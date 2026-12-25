@@ -25,7 +25,7 @@ interface Restaurant {
   halaal_certificate_image_url: string | null;
   is_halaal_certified: boolean;
   created_at: string;
-  claimed_by: string | null;
+  owner_id: string | null;
 }
 
 const RestaurantVerificationManager = () => {
@@ -42,7 +42,7 @@ const RestaurantVerificationManager = () => {
   const fetchRestaurants = async () => {
     try {
       const { data, error } = await supabase
-        .from('spots_with_verification')
+        .from('spots')
         .select('*')
         .order('created_at', { ascending: false });
 
@@ -180,44 +180,44 @@ const RestaurantVerificationManager = () => {
             </TableHeader>
             <TableBody>
               {restaurants.map((restaurant) => (
-                <TableRow key={spot.id}>
+                <TableRow key={restaurant.id}>
                   <TableCell>
                     <div>
-                      <p className="font-medium">{spot.name}</p>
-                      <p className="text-sm text-gray-500">{spot.cuisine_type}</p>
+                      <p className="font-medium">{restaurant.name}</p>
+                      <p className="text-sm text-gray-500">{restaurant.cuisine_type}</p>
                     </div>
                   </TableCell>
                   <TableCell>
                     <div className="flex items-center gap-1">
                       <MapPin className="h-3 w-3 text-gray-400" />
-                      <span className="text-sm">{spot.city}, {spot.province}</span>
+                      <span className="text-sm">{restaurant.city}, {restaurant.province}</span>
                     </div>
                   </TableCell>
                   <TableCell>
                     <div className="space-y-1">
-                      {spot.phone && (
+                      {restaurant.phone && (
                         <div className="flex items-center gap-1">
                           <Phone className="h-3 w-3 text-gray-400" />
-                          <span className="text-sm">{spot.phone}</span>
+                          <span className="text-sm">{restaurant.phone}</span>
                         </div>
                       )}
-                      {spot.email && (
+                      {restaurant.email && (
                         <div className="flex items-center gap-1">
                           <Mail className="h-3 w-3 text-gray-400" />
-                          <span className="text-sm">{spot.email}</span>
+                          <span className="text-sm">{restaurant.email}</span>
                         </div>
                       )}
                     </div>
                   </TableCell>
                   <TableCell>
-                    {spot.is_halaal_certified ? (
+                    {restaurant.is_halaal_certified ? (
                       <Badge className="bg-green-100 text-green-800">Yes</Badge>
                     ) : (
                       <Badge variant="outline">No</Badge>
                     )}
                   </TableCell>
                   <TableCell>
-                    {getStatusBadge(spot.verification_status, spot.is_verified)}
+                    {getStatusBadge(restaurant.verification_status, restaurant.is_verified)}
                   </TableCell>
                   <TableCell>
                     <Button
@@ -225,8 +225,8 @@ const RestaurantVerificationManager = () => {
                       size="sm"
                       onClick={() => {
                         setSelectedRestaurant(restaurant);
-                        setVerificationStatus(spot.verification_status as any);
-                        setVerificationNotes(spot.verification_notes || '');
+                        setVerificationStatus(restaurant.verification_status as any);
+                        setVerificationNotes(restaurant.verification_notes || '');
                       }}
                     >
                       Review

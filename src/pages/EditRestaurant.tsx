@@ -42,7 +42,7 @@ const EditRestaurant = () => {
   const fetchRestaurant = async () => {
     try {
       const { data, error } = await supabase
-        .from('spots_with_verification')
+        .from('spots')
         .select('*')
         .eq('id', id)
         .single();
@@ -66,7 +66,7 @@ const EditRestaurant = () => {
         });
       }
     } catch (error) {
-      console.error('Error fetching spot:', error);
+      console.error('Error fetching restaurant:', error);
       toast.error('Failed to load restaurant data');
     } finally {
       setLoading(false);
@@ -81,18 +81,18 @@ const EditRestaurant = () => {
       const { error } = await supabase
         .from('spots')
         .update({
-          name: spot.name,
-          description: spot.description || null,
-          address: spot.address,
-          city: spot.city,
-          province: spot.province,
-          postal_code: spot.postal_code || null,
-          phone: spot.phone || null,
-          email: spot.email || null,
-          website: spot.website || null,
-          cuisine_type: spot.cuisine_type || null,
-          price_range: spot.price_range || null,
-          restaurant_type: spot.restaurant_type
+          name: restaurant.name,
+          description: restaurant.description || null,
+          address: restaurant.address,
+          city: restaurant.city,
+          province: restaurant.province,
+          postal_code: restaurant.postal_code || null,
+          phone: restaurant.phone || null,
+          email: restaurant.email || null,
+          website: restaurant.website || null,
+          cuisine_type: restaurant.cuisine_type || null,
+          price_range: restaurant.price_range || null,
+          restaurant_type: restaurant.restaurant_type
         })
         .eq('id', id);
 
@@ -101,7 +101,7 @@ const EditRestaurant = () => {
       toast.success('Restaurant updated successfully!');
       navigate('/restaurant-dashboard');
     } catch (error) {
-      console.error('Error updating spot:', error);
+      console.error('Error updating restaurant:', error);
       toast.error('Failed to update restaurant');
     } finally {
       setSaving(false);
@@ -134,7 +134,7 @@ const EditRestaurant = () => {
                 <div>
                   <label className="block text-sm font-medium mb-2">Restaurant Name</label>
                   <Input
-                    value={spot.name}
+                    value={restaurant.name}
                     onChange={(e) => setRestaurant({...restaurant, name: e.target.value})}
                     required
                   />
@@ -143,7 +143,7 @@ const EditRestaurant = () => {
                 <div>
                   <label className="block text-sm font-medium mb-2">Cuisine Type</label>
                   <Input
-                    value={spot.cuisine_type || ''}
+                    value={restaurant.cuisine_type || ''}
                     onChange={(e) => setRestaurant({...restaurant, cuisine_type: e.target.value})}
                     placeholder="e.g., Indian, Italian, Fast Food"
                   />
@@ -151,7 +151,7 @@ const EditRestaurant = () => {
 
                 <div>
                   <label className="block text-sm font-medium mb-2">Restaurant Type</label>
-                  <Select value={spot.restaurant_type} onValueChange={(value: RestaurantType) => setRestaurant({...restaurant, restaurant_type: value})}>
+                  <Select value={restaurant.restaurant_type} onValueChange={(value: RestaurantType) => setRestaurant({...restaurant, restaurant_type: value})}>
                     <SelectTrigger>
                       <SelectValue />
                     </SelectTrigger>
@@ -169,7 +169,7 @@ const EditRestaurant = () => {
 
                 <div>
                   <label className="block text-sm font-medium mb-2">Price Range</label>
-                  <Select value={spot.price_range || ''} onValueChange={(value) => setRestaurant({...restaurant, price_range: value})}>
+                  <Select value={restaurant.price_range || ''} onValueChange={(value) => setRestaurant({...restaurant, price_range: value})}>
                     <SelectTrigger>
                       <SelectValue placeholder="Select price range" />
                     </SelectTrigger>
@@ -186,10 +186,10 @@ const EditRestaurant = () => {
               <div>
                 <label className="block text-sm font-medium mb-2">Description</label>
                 <Textarea
-                  value={spot.description || ''}
+                  value={restaurant.description || ''}
                   onChange={(e) => setRestaurant({...restaurant, description: e.target.value})}
                   rows={4}
-                  placeholder="Tell customers about your spot..."
+                  placeholder="Tell customers about your restaurant..."
                 />
               </div>
 
@@ -197,7 +197,7 @@ const EditRestaurant = () => {
                 <div>
                   <label className="block text-sm font-medium mb-2">Address</label>
                   <Input
-                    value={spot.address}
+                    value={restaurant.address}
                     onChange={(e) => setRestaurant({...restaurant, address: e.target.value})}
                     required
                   />
@@ -206,7 +206,7 @@ const EditRestaurant = () => {
                 <div>
                   <label className="block text-sm font-medium mb-2">City</label>
                   <Input
-                    value={spot.city}
+                    value={restaurant.city}
                     onChange={(e) => setRestaurant({...restaurant, city: e.target.value})}
                     required
                   />
@@ -215,7 +215,7 @@ const EditRestaurant = () => {
                 <div>
                   <label className="block text-sm font-medium mb-2">Province</label>
                   <Input
-                    value={spot.province}
+                    value={restaurant.province}
                     onChange={(e) => setRestaurant({...restaurant, province: e.target.value})}
                     required
                   />
@@ -224,7 +224,7 @@ const EditRestaurant = () => {
                 <div>
                   <label className="block text-sm font-medium mb-2">Postal Code</label>
                   <Input
-                    value={spot.postal_code || ''}
+                    value={restaurant.postal_code || ''}
                     onChange={(e) => setRestaurant({...restaurant, postal_code: e.target.value})}
                   />
                 </div>
@@ -234,7 +234,7 @@ const EditRestaurant = () => {
                 <div>
                   <label className="block text-sm font-medium mb-2">Phone</label>
                   <Input
-                    value={spot.phone || ''}
+                    value={restaurant.phone || ''}
                     onChange={(e) => setRestaurant({...restaurant, phone: e.target.value})}
                     type="tel"
                   />
@@ -243,7 +243,7 @@ const EditRestaurant = () => {
                 <div>
                   <label className="block text-sm font-medium mb-2">Email</label>
                   <Input
-                    value={spot.email || ''}
+                    value={restaurant.email || ''}
                     onChange={(e) => setRestaurant({...restaurant, email: e.target.value})}
                     type="email"
                   />
@@ -252,7 +252,7 @@ const EditRestaurant = () => {
                 <div>
                   <label className="block text-sm font-medium mb-2">Website</label>
                   <Input
-                    value={spot.website || ''}
+                    value={restaurant.website || ''}
                     onChange={(e) => setRestaurant({...restaurant, website: e.target.value})}
                     type="url"
                     placeholder="https://..."

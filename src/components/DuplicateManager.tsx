@@ -83,7 +83,7 @@ const DuplicateManager = () => {
       console.log('Finding duplicates...');
       
       const { data: restaurants, error } = await supabase
-        .from('spots_with_verification')
+        .from('spots')
         .select('*')
         .eq('is_active', true)
         .order('created_at', { ascending: true });
@@ -96,18 +96,18 @@ const DuplicateManager = () => {
       const processed = new Set<string>();
 
       restaurants?.forEach((restaurant, index) => {
-        if (processed.has(spot.id)) return;
+        if (processed.has(restaurant.id)) return;
 
         const duplicates = restaurants.slice(index + 1).filter(other => {
           if (processed.has(other.id)) return false;
 
-          const nameNorm = spot.name.toLowerCase().trim().replace(/[^\w\s]/g, '');
+          const nameNorm = restaurant.name.toLowerCase().trim().replace(/[^\w\s]/g, '');
           const otherNameNorm = other.name.toLowerCase().trim().replace(/[^\w\s]/g, '');
-          const addressNorm = spot.address.toLowerCase().trim().replace(/[^\w\s]/g, '');
+          const addressNorm = restaurant.address.toLowerCase().trim().replace(/[^\w\s]/g, '');
           const otherAddressNorm = other.address.toLowerCase().trim().replace(/[^\w\s]/g, '');
           
-          const cityMatch = spot.city.toLowerCase().trim() === other.city.toLowerCase().trim();
-          const provinceMatch = spot.province.toLowerCase().trim() === other.province.toLowerCase().trim();
+          const cityMatch = restaurant.city.toLowerCase().trim() === other.city.toLowerCase().trim();
+          const provinceMatch = restaurant.province.toLowerCase().trim() === other.province.toLowerCase().trim();
 
           // Exact matches
           const exactNameMatch = nameNorm === otherNameNorm;
@@ -156,7 +156,7 @@ const DuplicateManager = () => {
           console.log('Found duplicate group:', group);
           
           // Mark all as processed
-          processed.add(spot.id);
+          processed.add(restaurant.id);
           duplicates.forEach(dup => processed.add(dup.id));
         }
       });
@@ -185,7 +185,7 @@ const DuplicateManager = () => {
       setShowDeleteDialog(false);
       setSelectedForDeletion(null);
     } catch (error) {
-      console.error('Error deleting spot:', error);
+      console.error('Error deleting restaurant:', error);
       toast.error('Error removing restaurant');
     }
   };
@@ -249,16 +249,16 @@ const DuplicateManager = () => {
             <CardContent>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {group.restaurants.map((restaurant) => (
-                  <Card key={spot.id} className="border">
+                  <Card key={restaurant.id} className="border">
                     <CardContent className="p-4">
                       <div className="space-y-3">
                         <div className="flex justify-between items-start">
-                          <h3 className="font-semibold text-lg">{spot.name}</h3>
+                          <h3 className="font-semibold text-lg">{restaurant.name}</h3>
                           <div className="flex items-center gap-2">
-                            {spot.is_verified && (
+                            {restaurant.is_verified && (
                               <Badge className="bg-blue-100 text-blue-800">Verified</Badge>
                             )}
-                            {spot.is_halaal_certified && (
+                            {restaurant.is_halaal_certified && (
                               <Badge className="bg-green-100 text-green-800">Halaal</Badge>
                             )}
                           </div>
@@ -266,25 +266,25 @@ const DuplicateManager = () => {
 
                         <div className="flex items-center gap-2">
                           <Star className="h-4 w-4 fill-yellow-400 text-yellow-400" />
-                          <span className="font-medium">{spot.average_rating.toFixed(1)}</span>
-                          <span className="text-gray-500">({spot.total_reviews} reviews)</span>
+                          <span className="font-medium">{restaurant.average_rating.toFixed(1)}</span>
+                          <span className="text-gray-500">({restaurant.total_reviews} reviews)</span>
                         </div>
 
                         <div className="flex items-center gap-2 text-sm text-gray-600">
                           <MapPin className="h-4 w-4" />
-                          <span>{spot.address}, {spot.city}, {spot.province}</span>
+                          <span>{restaurant.address}, {restaurant.city}, {restaurant.province}</span>
                         </div>
 
                         <div className="flex flex-wrap gap-2">
-                          <Badge variant="outline">{spot.cuisine_type}</Badge>
-                          <Badge variant="outline">{formatRestaurantType(spot.restaurant_type)}</Badge>
-                          {spot.price_range && (
-                            <Badge variant="outline">{spot.price_range}</Badge>
+                          <Badge variant="outline">{restaurant.cuisine_type}</Badge>
+                          <Badge variant="outline">{formatRestaurantType(restaurant.restaurant_type)}</Badge>
+                          {restaurant.price_range && (
+                            <Badge variant="outline">{restaurant.price_range}</Badge>
                           )}
                         </div>
 
                         <div className="text-xs text-gray-500">
-                          Created: {new Date(spot.created_at).toLocaleDateString()}
+                          Created: {new Date(restaurant.created_at).toLocaleDateString()}
                         </div>
 
                         <div className="flex gap-2 pt-2">
@@ -292,7 +292,7 @@ const DuplicateManager = () => {
                             variant="destructive"
                             size="sm"
                             onClick={() => {
-                              setSelectedForDeletion(spot.id);
+                              setSelectedForDeletion(restaurant.id);
                               setShowDeleteDialog(true);
                             }}
                           >

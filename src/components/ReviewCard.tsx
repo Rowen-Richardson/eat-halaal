@@ -51,7 +51,7 @@ const ReviewCard = ({ review, restaurantImage }: ReviewCardProps) => {
     return `https://images.unsplash.com/${imageOptions[imageIndex]}?w=300&h=200&fit=crop`;
   };
 
-  const halaalStatus = getHalaalStatus(review.spots);
+  const halaalStatus = getHalaalStatus(review.restaurants);
 
   return (
     <Card className="hover:shadow-lg transition-all duration-200 animate-fade-in">
@@ -108,9 +108,9 @@ const ReviewCard = ({ review, restaurantImage }: ReviewCardProps) => {
               </h4>
             )}
 
-            {review.body && (
+            {review.content && (
               <p className="text-gray-700 text-xs md:text-sm mb-2 line-clamp-2">
-                {review.body}
+                {review.content}
               </p>
             )}
 

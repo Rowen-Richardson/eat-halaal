@@ -22,7 +22,7 @@ interface ReviewPhoto {
     content: string;
     created_at: string;
     profiles: {
-      display_name: string;
+      full_name: string;
     };
   };
   inGallery?: boolean;
@@ -60,10 +60,10 @@ const ReviewPhotoManager: React.FC<ReviewPhotoManagerProps> = ({ restaurantId })
           created_at,
           photos,
           profiles (
-            display_name
+            full_name
           )
         `)
-        .eq('spot_id', restaurantId)
+        .eq('restaurant_id', restaurantId)
         .not('photos', 'is', null)
         .order('created_at', { ascending: false });
 
@@ -76,7 +76,7 @@ const ReviewPhotoManager: React.FC<ReviewPhotoManagerProps> = ({ restaurantId })
       const { data: galleryItems, error: galleryError } = await supabase
         .from('restaurant_media')
         .select('source_id, image_url')
-        .eq('spot_id', restaurantId)
+        .eq('restaurant_id', restaurantId)
         .eq('source_type', 'review_photo');
 
       if (galleryError) {
@@ -126,7 +126,7 @@ const ReviewPhotoManager: React.FC<ReviewPhotoManagerProps> = ({ restaurantId })
       const { error } = await supabase
         .from('restaurant_media')
         .insert({
-          spot_id: restaurantId,
+          restaurant_id: restaurantId,
           image_url: selectedPhoto.photo_url,
           title: galleryData.title,
           description: galleryData.description,
@@ -156,7 +156,7 @@ const ReviewPhotoManager: React.FC<ReviewPhotoManagerProps> = ({ restaurantId })
       const { error } = await supabase
         .from('restaurant_media')
         .delete()
-        .eq('spot_id', restaurantId)
+        .eq('restaurant_id', restaurantId)
         .eq('image_url', photo.photo_url)
         .eq('source_type', 'review_photo');
 
@@ -228,14 +228,14 @@ const ReviewPhotoManager: React.FC<ReviewPhotoManagerProps> = ({ restaurantId })
                     
                     <div className="flex items-center gap-2 text-sm text-gray-600">
                       <User className="h-3 w-3" />
-                      <span>{photo.review.profiles?.display_name || 'Anonymous'}</span>
+                      <span>{photo.review.profiles?.full_name || 'Anonymous'}</span>
                     </div>
                     
                     {photo.review.title && (
                       <h4 className="font-medium text-sm line-clamp-2">{photo.review.title}</h4>
                     )}
                     
-                    <p className="text-sm text-gray-600 line-clamp-3">{photo.review.body}</p>
+                    <p className="text-sm text-gray-600 line-clamp-3">{photo.review.content}</p>
                     
                     <div className="flex items-center gap-2">
                       {photo.inGallery ? (

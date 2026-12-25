@@ -12,8 +12,8 @@ import { User, UserX, UserPlus, AlertTriangle, CheckCircle, Mail, Phone } from '
 interface Restaurant {
   id: string;
   name: string;
-  claimed_by?: string;
-  listing_status: string;
+  owner_id?: string;
+  claim_status: string;
   is_verified: boolean;
 }
 
@@ -25,12 +25,12 @@ interface RestaurantClaim {
   business_email: string;
   business_phone: string;
   profiles?: {
-    display_name: string;
+    full_name: string;
   } | null;
 }
 
 interface AdminOwnershipManagerProps {
-  spot: Restaurant;
+  restaurant: Restaurant;
   onUpdate: () => void;
 }
 
@@ -47,7 +47,7 @@ const AdminOwnershipManager = ({ restaurant, onUpdate }: AdminOwnershipManagerPr
 
   useEffect(() => {
     fetchClaims();
-  }, [spot.id]);
+  }, [restaurant.id]);
 
   const fetchClaims = async () => {
     try {
@@ -57,9 +57,9 @@ const AdminOwnershipManager = ({ restaurant, onUpdate }: AdminOwnershipManagerPr
         .from('claims')
         .select(`
           *,
-          profiles(display_name)
+          profiles(full_name)
         `)
-        .eq('spot_id', spot.id)
+        .eq('restaurant_id', restaurant.id)
         .order('created_at', { ascending: false });
 
       if (error) {
@@ -86,7 +86,7 @@ const AdminOwnershipManager = ({ restaurant, onUpdate }: AdminOwnershipManagerPr
   };
 
   const approveClaim = async (claimId: string, userId: string) => {
-    if (!confirm('Are you sure you want to approve this claim? This will give the user ownership of the spot.')) {
+    if (!confirm('Are you sure you want to approve this claim? This will give the user ownership of the restaurant.')) {
       return;
     }
 
@@ -111,15 +111,15 @@ const AdminOwnershipManager = ({ restaurant, onUpdate }: AdminOwnershipManagerPr
       const { error: restaurantError } = await supabase
         .from('spots')
         .update({
-          listing_status: 'verified',
-          claimed_by: userId,
+          claim_status: 'verified',
+          owner_id: userId,
           is_verified: true,
           is_halaal_certified: true // Set to true when approving claim
         })
-        .eq('id', spot.id);
+        .eq('id', restaurant.id);
 
       if (restaurantError) {
-        console.error('Error updating spot:', restaurantError);
+        console.error('Error updating restaurant:', restaurantError);
         toast.error('Failed to update restaurant status');
         return;
       }
@@ -130,7 +130,7 @@ const AdminOwnershipManager = ({ restaurant, onUpdate }: AdminOwnershipManagerPr
         .insert({
           user_id: userId,
           role: 'restaurant_owner',
-          spot_id: spot.id
+          restaurant_id: restaurant.id
         });
 
       if (roleError) {
@@ -193,7 +193,7 @@ const AdminOwnershipManager = ({ restaurant, onUpdate }: AdminOwnershipManagerPr
           status: 'revoked',
           reviewed_at: new Date().toISOString()
         })
-        .eq('spot_id', spot.id)
+        .eq('restaurant_id', restaurant.id)
         .eq('status', 'approved');
 
       if (claimError) {
@@ -206,15 +206,15 @@ const AdminOwnershipManager = ({ restaurant, onUpdate }: AdminOwnershipManagerPr
       const { error: restaurantError } = await supabase
         .from('spots')
         .update({
-          listing_status: 'unclaimed',
-          claimed_by: null,
+          claim_status: 'unclaimed',
+          owner_id: null,
           is_verified: false,
           is_halaal_certified: false
         })
-        .eq('id', spot.id);
+        .eq('id', restaurant.id);
 
       if (restaurantError) {
-        console.error('Error updating spot:', restaurantError);
+        console.error('Error updating restaurant:', restaurantError);
         toast.error('Failed to update restaurant status');
         return;
       }
@@ -223,7 +223,7 @@ const AdminOwnershipManager = ({ restaurant, onUpdate }: AdminOwnershipManagerPr
       const { error: roleError } = await supabase
         .from('user_roles')
         .delete()
-        .eq('spot_id', spot.id)
+        .eq('restaurant_id', restaurant.id)
         .eq('role', 'restaurant_owner');
 
       if (roleError) {
@@ -255,7 +255,7 @@ const AdminOwnershipManager = ({ restaurant, onUpdate }: AdminOwnershipManagerPr
       const { error: claimError } = await supabase
         .from('claims')
         .insert([{
-          spot_id: spot.id,
+          restaurant_id: restaurant.id,
           user_id: (await supabase.auth.getUser()).data.user?.id, // Admin user as placeholder
           business_email: claimOnBehalfData.businessEmail,
           business_phone: claimOnBehalfData.businessPhone,
@@ -274,14 +274,14 @@ const AdminOwnershipManager = ({ restaurant, onUpdate }: AdminOwnershipManagerPr
       const { error: restaurantError } = await supabase
         .from('spots')
         .update({
-          listing_status: 'pending_verification',
+          claim_status: 'pending_verification',
           email: claimOnBehalfData.businessEmail,
           phone: claimOnBehalfData.businessPhone
         })
-        .eq('id', spot.id);
+        .eq('id', restaurant.id);
 
       if (restaurantError) {
-        console.error('Error updating spot:', restaurantError);
+        console.error('Error updating restaurant:', restaurantError);
         toast.error('Failed to update restaurant');
         return;
       }
@@ -321,7 +321,7 @@ const AdminOwnershipManager = ({ restaurant, onUpdate }: AdminOwnershipManagerPr
   };
 
   const currentApprovedClaim = claims.find(claim => claim.status === 'approved');
-  const isCurrentlyOwned = spot.listing_status === 'verified' && spot.claimed_by;
+  const isCurrentlyOwned = restaurant.claim_status === 'verified' && restaurant.owner_id;
 
   if (loading) {
     return (
@@ -347,10 +347,10 @@ const AdminOwnershipManager = ({ restaurant, onUpdate }: AdminOwnershipManagerPr
             <div className="flex items-center justify-between">
               <div>
                 <p className="font-medium">
-                  Status: <span className="ml-2">{spot.listing_status}</span>
+                  Status: <span className="ml-2">{restaurant.claim_status}</span>
                 </p>
-                {spot.claimed_by && (
-                  <p className="text-sm text-gray-600">Owner ID: {spot.claimed_by}</p>
+                {restaurant.owner_id && (
+                  <p className="text-sm text-gray-600">Owner ID: {restaurant.owner_id}</p>
                 )}
               </div>
               
@@ -404,7 +404,7 @@ const AdminOwnershipManager = ({ restaurant, onUpdate }: AdminOwnershipManagerPr
                   type="email"
                   value={claimOnBehalfData.businessEmail}
                   onChange={(e) => setClaimOnBehalfData({...claimOnBehalfData, businessEmail: e.target.value})}
-                  placeholder="owner@spot.com"
+                  placeholder="owner@restaurant.com"
                   required
                 />
               </div>
@@ -457,7 +457,7 @@ const AdminOwnershipManager = ({ restaurant, onUpdate }: AdminOwnershipManagerPr
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
                         <span className="font-medium">
-                          {claim.profiles?.display_name || 'Unknown User'}
+                          {claim.profiles?.full_name || 'Unknown User'}
                         </span>
                         {getStatusBadge(claim.status)}
                       </div>

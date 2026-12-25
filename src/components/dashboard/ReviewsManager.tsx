@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { MessageSquare, Star, Reply } from 'lucide-react';
 
 interface ReviewsManagerProps {
-  spot: any;
+  restaurant: any;
 }
 
 const ReviewsManager = ({ restaurant }: ReviewsManagerProps) => {
@@ -29,9 +29,9 @@ const ReviewsManager = ({ restaurant }: ReviewsManagerProps) => {
             <div className="flex items-center justify-center gap-4">
               <div className="flex items-center gap-1">
                 <Star className="h-5 w-5 text-yellow-500" />
-                <span className="text-lg font-semibold">{spot.average_rating || 0}</span>
+                <span className="text-lg font-semibold">{restaurant.average_rating || 0}</span>
               </div>
-              <Badge variant="outline">{spot.total_reviews || 0} Reviews</Badge>
+              <Badge variant="outline">{restaurant.total_reviews || 0} Reviews</Badge>
             </div>
           </div>
         </CardContent>

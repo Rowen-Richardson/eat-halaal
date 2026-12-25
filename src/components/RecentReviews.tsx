@@ -10,7 +10,7 @@ import { formatCuisineTypes } from '@/utils/formatters';
 interface Review {
   id: string;
   title: string;
-  content: string;
+  body: string | null;
   rating: number;
   photos: string[];
   created_at: string;
@@ -19,7 +19,7 @@ interface Review {
     display_name: string;
     avatar_url?: string;
   };
-  spot: {
+  restaurant: {
     id: string;
     name: string;
     city: string;
@@ -40,31 +40,44 @@ const RecentReviews = () => {
     try {
       const { data, error } = await supabase
         .from('reviews')
-        .select(`
-          id,
-          title,
-          content,
-          rating,
-          photos,
-          created_at,
-          user:profiles!reviews_user_id_fkey(id, display_name, avatar_url),
-          spot:spots(id, name, city, cuisine_type)
-        `)
+        .select('id, title, body, rating, created_at, user_id, spot_id')
         .order('created_at', { ascending: false })
         .limit(3);
 
       if (error) throw error;
-
-      // Get like counts for each review
+      const reviewRows = data || [];
+      const userIds = [...new Set(reviewRows.map((review) => review.user_id))];
+      const spotIds = [...new Set(reviewRows.map((review) => review.spot_id))];
+      const [profilesResult, spotsResult, photosResult] = await Promise.all([
+        supabase.from('profiles').select('id, display_name, avatar_url').in('id', userIds),
+        supabase.from('spots').select('id, name, city, cuisine_type').in('id', spotIds),
+        supabase.from('photos').select('review_id, storage_path').in('review_id', reviewRows.map((review) => review.id)),
+      ]);
+      const profilesById = new Map((profilesResult.data || []).map((profile) => [profile.id, profile]));
+      const spotsById = new Map((spotsResult.data || []).map((spot) => [spot.id, spot]));
+      const photosByReview = new Map<string, string[]>();
+      (photosResult.data || []).forEach((photo) => {
+        if (!photo.review_id) return;
+        photosByReview.set(photo.review_id, [...(photosByReview.get(photo.review_id) || []), photo.storage_path]);
+      });
       const reviewsWithLikes = await Promise.all(
-        (data || []).map(async (review) => {
+        reviewRows.map(async (review) => {
           const { data: likesData } = await supabase
             .from('likes')
             .select('user_id')
-            .eq('target_type', 'review').eq('target_id', review.id);
+            .eq('target_type', 'review')
+            .eq('target_id', review.id);
 
           return {
             ...review,
+            body: review.body,
+            photos: photosByReview.get(review.id) || [],
+            user: {
+              id: review.user_id,
+              display_name: profilesById.get(review.user_id)?.display_name || '',
+              avatar_url: profilesById.get(review.user_id)?.avatar_url || undefined,
+            },
+            restaurant: spotsById.get(review.spot_id) || { id: review.spot_id, name: '', city: '' },
             likes_count: likesData?.length || 0
           };
         })
@@ -136,13 +149,13 @@ const RecentReviews = () => {
 
                 {/* Restaurant Link */}
                 <Link 
-                  to={`/restaurant/${review.spot.id}`}
+                  to={`/restaurant/${review.restaurant.id}`}
                   className="block mb-3"
                 >
                   <h3 className="font-semibold text-green-600 hover:text-green-700 line-clamp-1">
-                    {review.spot.name}
+                    {review.restaurant.name}
                   </h3>
-                  <p className="text-sm text-gray-500">{review.spot.city}</p>
+                  <p className="text-sm text-gray-500">{review.restaurant.city}</p>
                 </Link>
 
                 {/* Review Title */}
@@ -190,9 +203,9 @@ const RecentReviews = () => {
                       {review.likes_count}
                     </span>
                   </div>
-                  {review.spot.cuisine_type && (
+                  {review.restaurant.cuisine_type && (
                     <Badge variant="outline" className="text-xs">
-                      {formatCuisineTypes(review.spot.cuisine_type)}
+                      {formatCuisineTypes(review.restaurant.cuisine_type)}
                     </Badge>
                   )}
                 </div>

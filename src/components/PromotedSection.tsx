@@ -5,7 +5,7 @@ import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Star, MapPin, Crown, Shield } from 'lucide-react';
-import { formatCuisineTypes, getHalaalStatus } from '@/utils/formatters';
+import { formatCuisineTypes } from '@/utils/formatters';
 
 interface PromotedRestaurant {
   id: string;
@@ -17,7 +17,7 @@ interface PromotedRestaurant {
   total_reviews: number;
   description: string;
   listing_status: string;
-  is_halaal_certified?: boolean;
+  is_verified?: boolean;
 }
 
 const PromotedSection = () => {
@@ -44,7 +44,7 @@ const PromotedSection = () => {
         
         const { data, error } = await supabase
           .from('spots_with_verification')
-          .select('id, name, city, province, cuisine_type, average_rating, total_reviews, description, listing_status, is_halaal_certified')
+          .select('id, name, city, province, cuisine_type, average_rating, total_reviews, description, listing_status, is_verified')
           .eq('is_active', true)
           .in('id', restaurantIds)
           .limit(6);
@@ -100,15 +100,14 @@ const PromotedSection = () => {
         <Carousel className="w-full">
           <CarouselContent className="-ml-4">
             {restaurants.map((restaurant) => {
-              const halaalStatus = getHalaalStatus(restaurant);
               return (
-                <CarouselItem key={spot.id} className="pl-4 md:basis-1/2 lg:basis-1/3">
-                  <Link to={`/restaurants/${spot.id}`}>
+                <CarouselItem key={restaurant.id} className="pl-4 md:basis-1/2 lg:basis-1/3">
+                  <Link to={`/restaurants/${restaurant.id}`}>
                     <Card className="hover:shadow-lg transition-shadow h-full border-amber-200">
                       <div className="relative">
                         <img 
-                          src={getPlaceholderImage(spot.id)}
-                          alt={spot.name}
+                          src={getPlaceholderImage(restaurant.id)}
+                          alt={restaurant.name}
                           className="aspect-video w-full object-cover rounded-t-lg"
                         />
                         <div className="absolute top-3 right-3 flex flex-col gap-1">
@@ -116,10 +115,10 @@ const PromotedSection = () => {
                             <Crown className="h-3 w-3 mr-1" />
                             Promoted
                           </Badge>
-                          {halaalStatus.isHalaal && (
-                            <Badge className={halaalStatus.badgeClass}>
+                          {restaurant.is_verified && (
+                            <Badge className="bg-green-100 text-green-800">
                               <Shield className="h-3 w-3 mr-1" />
-                              {halaalStatus.badgeText}
+                              Verified
                             </Badge>
                           )}
                         </div>
@@ -127,29 +126,29 @@ const PromotedSection = () => {
                       <CardContent className="p-6">
                         <div className="flex justify-between items-start mb-3">
                           <h3 className="font-semibold text-lg text-gray-900 line-clamp-1">
-                            {spot.name}
+                            {restaurant.name}
                           </h3>
                           <div className="flex items-center gap-1">
                             <Star className="h-4 w-4 text-yellow-500 fill-current" />
-                            <span className="text-sm font-medium">{spot.average_rating.toFixed(1)}</span>
+                            <span className="text-sm font-medium">{restaurant.average_rating.toFixed(1)}</span>
                           </div>
                         </div>
                         
                         <div className="flex items-center gap-1 mb-3">
                           <MapPin className="h-4 w-4 text-gray-500" />
-                          <span className="text-sm text-gray-600">{spot.city}, {spot.province}</span>
+                          <span className="text-sm text-gray-600">{restaurant.city}, {restaurant.province}</span>
                         </div>
                         
                         <Badge variant="secondary" className="mb-3 bg-green-100 text-green-800">
-                          {formatCuisineTypes(spot.cuisine_type)}
+                          {formatCuisineTypes(restaurant.cuisine_type)}
                         </Badge>
                         
                         <p className="text-sm text-gray-600 line-clamp-2">
-                          {spot.description}
+                          {restaurant.description}
                         </p>
                         
                         <div className="mt-3 text-xs text-gray-500">
-                          {spot.total_reviews} reviews
+                          {restaurant.total_reviews} reviews
                         </div>
                       </CardContent>
                     </Card>

@@ -31,6 +31,7 @@ import MenuManagement from "@/pages/MenuManagement";
 import PromotionsManager from "@/pages/PromotionsManager";
 import FoodieLevels from "@/pages/FoodieLevels";
 import NotFound from "@/pages/NotFound";
+import Pricing from "@/pages/Pricing";
 import RecoveryRedirect from "@/components/RecoveryRedirect";
 
 const queryClient = new QueryClient();
@@ -60,6 +61,7 @@ function App() {
               <Route path="/admin-setup" element={<AdminSetup />} />
               <Route path="/about" element={<About />} />
               <Route path="/contact" element={<Contact />} />
+              <Route path="/pricing" element={<Pricing />} />
               <Route path="/profile-settings" element={<ProfileSettings />} />
               <Route path="/user/:id" element={<UserProfile />} />
               <Route path="/my-reviews" element={<MyReviews />} />

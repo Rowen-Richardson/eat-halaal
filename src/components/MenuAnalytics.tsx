@@ -33,7 +33,7 @@ const MenuAnalytics = ({ restaurantId }: MenuAnalyticsProps) => {
       const { data, error } = await supabase
         .from('menu_items')
         .select('*')
-        .eq('spot_id', restaurantId)
+        .eq('restaurant_id', restaurantId)
         .order('view_count', { ascending: false });
 
       if (error) throw error;

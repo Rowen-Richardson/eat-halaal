@@ -6,12 +6,12 @@ import { Badge } from '@/components/ui/badge';
 import { CreditCard, Crown, Zap } from 'lucide-react';
 
 interface PaymentsManagerProps {
-  spot: any;
+  restaurant: any;
   subscription: any;
 }
 
 const PaymentsManager = ({ restaurant, subscription }: PaymentsManagerProps) => {
-  const currentTier = spot.subscription_tier || 'basic';
+  const currentTier = restaurant.subscription_tier || 'basic';
 
   return (
     <div className="space-y-6">

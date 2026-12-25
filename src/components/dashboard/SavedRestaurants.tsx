@@ -39,7 +39,7 @@ const SavedRestaurants = () => {
         .select(`
           id,
           created_at,
-          spots (id, name, city, cuisine_type, average_rating, total_reviews)
+          restaurants (id, name, city, cuisine_type, average_rating, total_reviews)
         `)
         .eq('user_id', user?.id)
         .order('created_at', { ascending: false })

@@ -23,13 +23,13 @@ interface Restaurant {
   average_rating: number;
   total_reviews: number;
   opening_hours: any;
-  listing_status?: string;
-  claimed_by?: string;
+  claim_status?: string;
+  owner_id?: string;
   halaal_certificate_expiry_date?: string;
 }
 
 interface OverviewTabProps {
-  spot: Restaurant;
+  restaurant: Restaurant;
 }
 
 const OverviewTab = ({ restaurant }: OverviewTabProps) => {
@@ -41,50 +41,50 @@ const OverviewTab = ({ restaurant }: OverviewTabProps) => {
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex flex-wrap gap-2">
-            {spot.is_halaal_certified && (
+            {restaurant.is_halaal_certified && (
               <Badge className="bg-green-500 text-white">
                 <Shield className="h-3 w-3 mr-1" />
                 Halaal Certified
               </Badge>
             )}
-            {spot.is_verified && (
+            {restaurant.is_verified && (
               <Badge className="bg-blue-500 text-white">
                 <CheckCircle className="h-3 w-3 mr-1" />
                 Verified
               </Badge>
             )}
-            <Badge variant="secondary">{spot.cuisine_type}</Badge>
-            <Badge variant="outline">{spot.restaurant_type}</Badge>
+            <Badge variant="secondary">{restaurant.cuisine_type}</Badge>
+            <Badge variant="outline">{restaurant.restaurant_type}</Badge>
           </div>
           
-          <p className="text-gray-700">{spot.description}</p>
+          <p className="text-gray-700">{restaurant.description}</p>
           
           <Separator />
           
           <div className="space-y-3">
             <div className="flex items-center gap-2">
               <MapPin className="h-4 w-4 text-gray-600" />
-              <span>{spot.address}, {spot.city}, {spot.province}</span>
+              <span>{restaurant.address}, {restaurant.city}, {restaurant.province}</span>
             </div>
             
-            {spot.phone && (
+            {restaurant.phone && (
               <div className="flex items-center gap-2">
                 <Phone className="h-4 w-4 text-gray-600" />
-                <span>{spot.phone}</span>
+                <span>{restaurant.phone}</span>
               </div>
             )}
             
-            {spot.email && (
+            {restaurant.email && (
               <div className="flex items-center gap-2">
                 <Mail className="h-4 w-4 text-gray-600" />
-                <span>{spot.email}</span>
+                <span>{restaurant.email}</span>
               </div>
             )}
             
-            {spot.website && (
+            {restaurant.website && (
               <div className="flex items-center gap-2">
                 <Globe className="h-4 w-4 text-gray-600" />
-                <a href={spot.website} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">
+                <a href={restaurant.website} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">
                   Visit Website
                 </a>
               </div>
@@ -100,11 +100,11 @@ const OverviewTab = ({ restaurant }: OverviewTabProps) => {
         <CardContent>
           <div className="grid grid-cols-2 gap-4">
             <div className="text-center">
-              <div className="text-2xl font-bold text-green-600">{spot.average_rating.toFixed(1)}</div>
+              <div className="text-2xl font-bold text-green-600">{restaurant.average_rating.toFixed(1)}</div>
               <div className="text-sm text-gray-600">Average Rating</div>
             </div>
             <div className="text-center">
-              <div className="text-2xl font-bold text-blue-600">{spot.total_reviews}</div>
+              <div className="text-2xl font-bold text-blue-600">{restaurant.total_reviews}</div>
               <div className="text-sm text-gray-600">Total Reviews</div>
             </div>
           </div>

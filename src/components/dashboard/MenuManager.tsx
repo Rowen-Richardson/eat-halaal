@@ -20,7 +20,7 @@ type MenuItemInsert = Database['public']['Tables']['menu_items']['Insert'];
 type SpiceLevel = Database['public']['Enums']['spice_level'];
 
 interface MenuManagerProps {
-  spot: any;
+  restaurant: any;
 }
 
 const MenuManager = ({ restaurant }: MenuManagerProps) => {
@@ -38,7 +38,7 @@ const MenuManager = ({ restaurant }: MenuManagerProps) => {
     spice_level: null,
     is_available: true,
     allergens: [],
-    spot_id: restaurant?.id
+    restaurant_id: restaurant?.id
   });
 
   const categories = ['Appetizers', 'Mains', 'Desserts', 'Beverages', 'Sides'];
@@ -60,7 +60,7 @@ const MenuManager = ({ restaurant }: MenuManagerProps) => {
       const { data, error } = await supabase
         .from('menu_items')
         .select('*')
-        .eq('spot_id', spot.id)
+        .eq('restaurant_id', restaurant.id)
         .order('category', { ascending: true });
 
       if (error) throw error;
@@ -86,7 +86,7 @@ const MenuManager = ({ restaurant }: MenuManagerProps) => {
         spice_level: formData.spice_level,
         is_available: formData.is_available ?? true,
         allergens: formData.allergens || null,
-        spot_id: spot.id
+        restaurant_id: restaurant.id
       };
 
       if (editingItem) {
@@ -100,7 +100,7 @@ const MenuManager = ({ restaurant }: MenuManagerProps) => {
       } else {
         // Check item limit for basic plan
         const itemsInCategory = menuItems.filter(item => item.category === formData.category);
-        if (spot.subscription_tier === 'basic' && itemsInCategory.length >= 10) {
+        if (restaurant.subscription_tier === 'basic' && itemsInCategory.length >= 10) {
           toast.error('Basic plan allows only 10 items per category. Upgrade to add more.');
           return;
         }
@@ -130,7 +130,7 @@ const MenuManager = ({ restaurant }: MenuManagerProps) => {
       spice_level: null,
       is_available: true,
       allergens: [],
-      spot_id: restaurant?.id
+      restaurant_id: restaurant?.id
     });
     setEditingItem(null);
     setShowAddDialog(false);
@@ -146,7 +146,7 @@ const MenuManager = ({ restaurant }: MenuManagerProps) => {
       spice_level: item.spice_level,
       is_available: item.is_available,
       allergens: item.allergens || [],
-      spot_id: item.spot_id
+      restaurant_id: item.restaurant_id
     });
     setShowAddDialog(true);
   };

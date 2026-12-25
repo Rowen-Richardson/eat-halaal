@@ -40,7 +40,6 @@ interface Restaurant {
   cuisine_type: string;
   price_range: string;
   is_verified: boolean;
-  is_halaal_certified: boolean;
   average_rating: number;
   total_reviews: number;
   listing_status: string;
@@ -52,7 +51,7 @@ interface Review {
   id: string;
   rating: number;
   title: string;
-  content: string;
+  body: string | null;
   created_at: string;
   photos: string[];
   tiktok_url: string;
@@ -98,7 +97,7 @@ const RestaurantDetails = () => {
         p_activity: 'views'
       });
     } catch (error) {
-      console.error('Error fetching spot:', error);
+      console.error('Error fetching restaurant:', error);
       toast.error('Failed to load restaurant details');
     } finally {
       setLoading(false);
@@ -109,18 +108,32 @@ const RestaurantDetails = () => {
     try {
       const { data, error } = await supabase
         .from('reviews')
-        .select(`
-          *,
-          profiles (
-            display_name,
-            avatar_url
-          )
-        `)
+        .select('*')
         .eq('spot_id', id)
         .order('created_at', { ascending: false });
 
       if (error) throw error;
-      setReviews(data || []);
+      const reviewRows = data || [];
+      const userIds = [...new Set(reviewRows.map((review) => review.user_id))];
+      const { data: profileRows } = await supabase
+        .from('profiles')
+        .select('id, display_name, avatar_url')
+        .in('id', userIds);
+      const { data: photoRows } = await supabase
+        .from('photos')
+        .select('review_id, storage_path')
+        .in('review_id', reviewRows.map((review) => review.id));
+      const profilesById = new Map((profileRows || []).map((profile) => [profile.id, profile]));
+      setReviews(reviewRows.map((review) => ({
+        ...review,
+        photos: (photoRows || [])
+          .filter((photo) => photo.review_id === review.id)
+          .map((photo) => photo.storage_path),
+        profiles: {
+          display_name: profilesById.get(review.user_id)?.display_name || '',
+          avatar_url: profilesById.get(review.user_id)?.avatar_url || '',
+        },
+      })));
     } catch (error) {
       console.error('Error fetching reviews:', error);
     } finally {
@@ -163,7 +176,7 @@ const RestaurantDetails = () => {
           user_id: user.id,
           rating: newReview.rating,
           title: newReview.title,
-          content: newReview.body
+          body: newReview.content
         });
 
       if (error) throw error;
@@ -200,7 +213,7 @@ const RestaurantDetails = () => {
 
   const handleDirections = () => {
     if (restaurant?.address) {
-      const address = encodeURIComponent(`${spot.address}, ${spot.city}, ${spot.province}`);
+      const address = encodeURIComponent(`${restaurant.address}, ${restaurant.city}, ${restaurant.province}`);
       window.open(`https://www.google.com/maps/search/?api=1&query=${address}`, '_blank');
 
       // Track analytics
@@ -213,7 +226,7 @@ const RestaurantDetails = () => {
 
   const handlePhoneCall = () => {
     if (restaurant?.phone) {
-      window.location.href = `tel:${spot.phone}`;
+      window.location.href = `tel:${restaurant.phone}`;
 
       // Track analytics
       supabase.rpc('track_spot_view', {
@@ -225,7 +238,7 @@ const RestaurantDetails = () => {
 
   const handleWebsiteClick = () => {
     if (restaurant?.website) {
-      window.open(spot.website, '_blank');
+      window.open(restaurant.website, '_blank');
 
       // Track analytics
       supabase.rpc('track_spot_view', {
@@ -278,7 +291,7 @@ const RestaurantDetails = () => {
   }
 
   const halaalStatus = getHalaalStatus(restaurant);
-  const hasBusinessHours = spot.listing_status === 'verified' && spot.claimed_by && spot.opening_hours;
+  const hasBusinessHours = restaurant.listing_status === 'claimed' && restaurant.claimed_by && restaurant.opening_hours;
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -289,8 +302,8 @@ const RestaurantDetails = () => {
         <div className="bg-white rounded-lg shadow-sm overflow-hidden mb-8">
           <div className="relative h-64 md:h-80">
             <img
-              src={getPlaceholderImage(spot.id)}
-              alt={spot.name}
+              src={getPlaceholderImage(restaurant.id)}
+              alt={restaurant.name}
               className="w-full h-full object-cover"
             />
             <div className="absolute top-4 right-4 flex flex-col gap-2">
@@ -300,7 +313,7 @@ const RestaurantDetails = () => {
                   {halaalStatus.badgeText}
                 </Badge>
               )}
-              {spot.is_verified && (
+              {restaurant.is_verified && (
                 <Badge className="bg-blue-100 text-blue-800">
                   <CheckCircle className="h-3 w-3 mr-1" />
                   Verified
@@ -312,21 +325,21 @@ const RestaurantDetails = () => {
           <div className="p-6">
             <div className="flex justify-between items-start mb-4">
               <div>
-                <h1 className="text-3xl font-bold text-gray-900 mb-2">{spot.name}</h1>
+                <h1 className="text-3xl font-bold text-gray-900 mb-2">{restaurant.name}</h1>
                 <div className="flex items-center gap-4 mb-4">
                   <div className="flex items-center">
                     {[...Array(5)].map((_, i) => (
                       <Star
                         key={i}
                         className={`h-5 w-5 ${
-                          i < Math.floor(spot.average_rating || 0)
+                          i < Math.floor(restaurant.average_rating || 0)
                             ? 'text-yellow-400 fill-current'
                             : 'text-gray-300'
                         }`}
                       />
                     ))}
                     <span className="ml-2 text-sm text-gray-600">
-                      {spot.average_rating.toFixed(1)} ({spot.total_reviews} reviews)
+                      {restaurant.average_rating.toFixed(1)} ({restaurant.total_reviews} reviews)
                     </span>
                   </div>
                 </div>
@@ -345,15 +358,15 @@ const RestaurantDetails = () => {
             </div>
 
             <div className="flex flex-wrap gap-2 mb-4">
-              <Badge variant="outline">{formatRestaurantType(spot.restaurant_type)}</Badge>
-              <Badge variant="outline">{formatCuisineTypes(spot.cuisine_type)}</Badge>
-              {spot.price_range && (
-                <Badge variant="outline">{formatPriceRange(spot.price_range)}</Badge>
+              <Badge variant="outline">{formatRestaurantType(restaurant.restaurant_type)}</Badge>
+              <Badge variant="outline">{formatCuisineTypes(restaurant.cuisine_type)}</Badge>
+              {restaurant.price_range && (
+                <Badge variant="outline">{formatPriceRange(restaurant.price_range)}</Badge>
               )}
             </div>
 
-            {spot.description && (
-              <p className="text-gray-600 mb-6">{spot.description}</p>
+            {restaurant.description && (
+              <p className="text-gray-600 mb-6">{restaurant.description}</p>
             )}
 
             <div className="mb-6">
@@ -377,7 +390,7 @@ const RestaurantDetails = () => {
                   Get Directions
                 </Button>
 
-                {spot.phone && (
+                {restaurant.phone && (
                   <Button
                     onClick={handlePhoneCall}
                     variant="outline"
@@ -388,7 +401,7 @@ const RestaurantDetails = () => {
                   </Button>
                 )}
 
-                {spot.website && (
+                {restaurant.website && (
                   <Button
                     onClick={handleWebsiteClick}
                     variant="outline"
@@ -407,19 +420,19 @@ const RestaurantDetails = () => {
                 <div className="space-y-2 text-sm">
                   <div className="flex items-center gap-2">
                     <MapPin className="h-4 w-4 text-gray-500" />
-                    <span>{spot.address}, {spot.city}, {spot.province}</span>
+                    <span>{restaurant.address}, {restaurant.city}, {restaurant.province}</span>
                   </div>
-                  {spot.phone && (
+                  {restaurant.phone && (
                     <div className="flex items-center gap-2">
                       <Phone className="h-4 w-4 text-gray-500" />
-                      <span>{spot.phone}</span>
+                      <span>{restaurant.phone}</span>
                     </div>
                   )}
-                  {spot.website && (
+                  {restaurant.website && (
                     <div className="flex items-center gap-2">
                       <Globe className="h-4 w-4 text-gray-500" />
                       <span className="text-green-600 break-all">
-                        {spot.website}
+                        {restaurant.website}
                       </span>
                     </div>
                   )}
@@ -442,7 +455,7 @@ const RestaurantDetails = () => {
         </div>
 
         {/* Menu Section - Only show if restaurant is claimed and has menu items */}
-        {spot.listing_status === 'verified' && spot.claimed_by && hasMenuItems && (
+        {restaurant.listing_status === 'claimed' && restaurant.claimed_by && hasMenuItems && (
           <div id="menu-section" className="bg-white rounded-lg shadow-sm p-6 mb-8">
             <h2 className="text-2xl font-bold text-gray-900 mb-4">Menu</h2>
             <div className="text-center py-8">
@@ -459,7 +472,7 @@ const RestaurantDetails = () => {
         <div className="bg-white rounded-lg shadow-sm p-6">
           <div className="flex justify-between items-center mb-6">
             <h2 className="text-2xl font-bold text-gray-900">
-              Reviews ({spot.total_reviews})
+              Reviews ({restaurant.total_reviews})
             </h2>
             <Button onClick={() => setShowReviewForm(!showReviewForm)}>
               <MessageSquare className="h-4 w-4 mr-2" />
@@ -517,7 +530,7 @@ const RestaurantDetails = () => {
                     <textarea
                       id="content"
                       rows={4}
-                      value={newReview.body}
+                      value={newReview.content}
                       onChange={(e) => setNewReview(prev => ({ ...prev, content: e.target.value }))}
                       className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500"
                       placeholder="Share your experience..."
@@ -525,7 +538,7 @@ const RestaurantDetails = () => {
                     />
                   </div>
                   <div className="flex gap-2">
-                    <Button type="submit" disabled={!newReview.rating || !newReview.body}>
+                    <Button type="submit" disabled={!newReview.rating || !newReview.content}>
                       Submit Review
                     </Button>
                     <Button

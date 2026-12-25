@@ -11,7 +11,7 @@ import AdminOwnershipManager from './AdminOwnershipManager';
 
 interface RestaurantClaim {
   id: string;
-  spot_id: string;
+  restaurant_id: string;
   user_id: string;
   business_email: string;
   business_phone: string;
@@ -29,7 +29,7 @@ interface RestaurantClaim {
     province: string;
   };
   profile?: {
-    display_name: string;
+    full_name: string;
     email?: string;
   } | null;
 }
@@ -40,8 +40,8 @@ interface Restaurant {
   address: string;
   city: string;
   province: string;
-  claimed_by?: string;
-  listing_status: string;
+  owner_id?: string;
+  claim_status: string;
   is_verified: boolean;
 }
 
@@ -67,18 +67,18 @@ const AdminClaimsManager = () => {
   useEffect(() => {
     if (searchTerm.trim() === '') {
       setFilteredClaims(claims);
-      setFilteredRestaurants(spots);
+      setFilteredRestaurants(restaurants);
     } else {
       const filtered = claims.filter(claim =>
         claim.restaurant?.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        claim.profile?.display_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        claim.profile?.full_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
         claim.business_email.toLowerCase().includes(searchTerm.toLowerCase())
       );
       setFilteredClaims(filtered);
 
       const filteredRests = restaurants.filter(restaurant =>
-        spot.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        spot.city.toLowerCase().includes(searchTerm.toLowerCase())
+        restaurant.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        restaurant.city.toLowerCase().includes(searchTerm.toLowerCase())
       );
       setFilteredRestaurants(filteredRests);
     }
@@ -87,7 +87,7 @@ const AdminClaimsManager = () => {
   const fetchClaims = async () => {
     try {
       setLoading(true);
-
+      
       const { data: claimsData, error: claimsError } = await supabase
         .from('claims')
         .select('*')
@@ -103,20 +103,20 @@ const AdminClaimsManager = () => {
         (claimsData || []).map(async (claim) => {
           try {
             const { data: restaurantData } = await supabase
-              .from('spots_with_verification')
+              .from('spots')
               .select('name, address, city, province')
-              .eq('id', claim.spot_id)
+              .eq('id', claim.restaurant_id)
               .single();
 
             const { data: profileData } = await supabase
               .from('profiles')
-              .select('display_name')
+              .select('full_name')
               .eq('id', claim.user_id)
               .single();
 
             return {
               ...claim,
-              spot: restaurantData,
+              restaurant: restaurantData,
               profile: profileData
             };
           } catch (error) {
@@ -139,8 +139,8 @@ const AdminClaimsManager = () => {
   const fetchUnclaimedRestaurants = async () => {
     try {
       const { data, error } = await supabase
-        .from('spots_with_verification')
-        .select('id, name, address, city, province, claimed_by, listing_status, is_verified')
+        .from('spots')
+        .select('id, name, address, city, province, owner_id, claim_status, is_verified')
         .order('name');
 
       if (error) {
@@ -149,14 +149,14 @@ const AdminClaimsManager = () => {
       }
 
       console.log('All restaurants fetched:', data);
-
+      
       // Filter on the client side for better control
-      const unclaimedRestaurants = (data || []).filter(restaurant =>
-        spot.listing_status === 'unclaimed' ||
-        spot.listing_status === 'rejected' ||
-        (!spot.claimed_by && !['verified', 'approved', 'pending'].includes(spot.listing_status))
+      const unclaimedRestaurants = (data || []).filter(restaurant => 
+        restaurant.claim_status === 'unclaimed' || 
+        restaurant.claim_status === 'rejected' ||
+        (!restaurant.owner_id && !['verified', 'approved', 'pending'].includes(restaurant.claim_status))
       );
-
+      
       console.log('Filtered unclaimed restaurants:', unclaimedRestaurants);
       setRestaurants(unclaimedRestaurants);
       setFilteredRestaurants(unclaimedRestaurants);
@@ -174,12 +174,12 @@ const AdminClaimsManager = () => {
         return;
       }
 
-      console.log('Approving claim:', claimId, 'for spot:', claim.spot_id);
+      console.log('Approving claim:', claimId, 'for restaurant:', claim.restaurant_id);
 
       // Update claim status first
       const { error: claimError } = await supabase
         .from('claims')
-        .update({
+        .update({ 
           status: 'approved',
           reviewed_at: new Date().toISOString(),
           reviewed_by: (await supabase.auth.getUser()).data.user?.id
@@ -196,8 +196,8 @@ const AdminClaimsManager = () => {
       const updateData: any = {
         is_verified: true,
         is_halaal_certified: true,
-        listing_status: 'verified',
-        claimed_by: claim.user_id
+        claim_status: 'verified',
+        owner_id: claim.user_id
       };
 
       if (claim.halaal_certificate_expiry_date) {
@@ -210,11 +210,11 @@ const AdminClaimsManager = () => {
       const { data: restaurantUpdateData, error: restaurantError } = await supabase
         .from('spots')
         .update(updateData)
-        .eq('id', claim.spot_id)
+        .eq('id', claim.restaurant_id)
         .select('*');
 
       if (restaurantError) {
-        console.error('Error updating spot:', restaurantError);
+        console.error('Error updating restaurant:', restaurantError);
         toast.error('Failed to update restaurant status');
         return;
       }
@@ -227,7 +227,7 @@ const AdminClaimsManager = () => {
         .upsert({
           user_id: claim.user_id,
           role: 'restaurant_owner',
-          spot_id: claim.spot_id
+          restaurant_id: claim.restaurant_id
         });
 
       if (roleError) {
@@ -254,10 +254,10 @@ const AdminClaimsManager = () => {
     setProcessingId(claimId);
     try {
       const claim = claims.find(c => c.id === claimId);
-
+      
       const { error } = await supabase
         .from('claims')
-        .update({
+        .update({ 
           status: 'rejected',
           rejection_reason: rejectionReason,
           reviewed_at: new Date().toISOString(),
@@ -272,16 +272,16 @@ const AdminClaimsManager = () => {
       }
 
       // IMPORTANT: Reset restaurant to unclaimed status so it can be claimed again
-      if (claim?.spot_id) {
+      if (claim?.restaurant_id) {
         const { error: restaurantError } = await supabase
           .from('spots')
           .update({
-            listing_status: 'unclaimed',
-            claimed_by: null,
+            claim_status: 'unclaimed',
+            owner_id: null,
             is_verified: false,
             is_halaal_certified: false
           })
-          .eq('id', claim.spot_id);
+          .eq('id', claim.restaurant_id);
 
         if (restaurantError) {
           console.error('Error updating restaurant status:', restaurantError);
@@ -291,7 +291,7 @@ const AdminClaimsManager = () => {
         const { error: roleError } = await supabase
           .from('user_roles')
           .delete()
-          .eq('spot_id', claim.spot_id)
+          .eq('restaurant_id', claim.restaurant_id)
           .eq('role', 'restaurant_owner');
 
         if (roleError) {
@@ -320,11 +320,11 @@ const AdminClaimsManager = () => {
     setProcessingId(claimId);
     try {
       const claim = claims.find(c => c.id === claimId);
-
+      
       // Update claim status to revoked
       const { error: claimError } = await supabase
         .from('claims')
-        .update({
+        .update({ 
           status: 'revoked',
           reviewed_at: new Date().toISOString(),
           reviewed_by: (await supabase.auth.getUser()).data.user?.id
@@ -338,16 +338,16 @@ const AdminClaimsManager = () => {
       }
 
       // Reset restaurant to unclaimed status so it can be claimed again
-      if (claim?.spot_id) {
+      if (claim?.restaurant_id) {
         const { error: restaurantError } = await supabase
           .from('spots')
           .update({
-            listing_status: 'unclaimed',
-            claimed_by: null,
+            claim_status: 'unclaimed',
+            owner_id: null,
             is_verified: false,
             is_halaal_certified: false
           })
-          .eq('id', claim.spot_id);
+          .eq('id', claim.restaurant_id);
 
         if (restaurantError) {
           console.error('Error updating restaurant status:', restaurantError);
@@ -359,7 +359,7 @@ const AdminClaimsManager = () => {
         const { error: roleError } = await supabase
           .from('user_roles')
           .delete()
-          .eq('spot_id', claim.spot_id)
+          .eq('restaurant_id', claim.restaurant_id)
           .eq('role', 'restaurant_owner');
 
         if (roleError) {
@@ -386,25 +386,25 @@ const AdminClaimsManager = () => {
     setProcessingId(claimId);
     try {
       const claim = claims.find(c => c.id === claimId);
-
-      if (!claim?.spot_id) {
+      
+      if (!claim?.restaurant_id) {
         toast.error('Restaurant not found');
         return;
       }
 
-      console.log('Resetting restaurant to unclaimed:', claim.spot_id);
+      console.log('Resetting restaurant to unclaimed:', claim.restaurant_id);
 
       // Reset restaurant to unclaimed status
       const { data: updateData, error: restaurantError } = await supabase
         .from('spots')
         .update({
-          listing_status: 'unclaimed',
-          claimed_by: null,
+          claim_status: 'unclaimed',
+          owner_id: null,
           is_verified: false,
           is_halaal_certified: false,
           halaal_certificate_expiry_date: null
         })
-        .eq('id', claim.spot_id)
+        .eq('id', claim.restaurant_id)
         .select('*');
 
       if (restaurantError) {
@@ -419,7 +419,7 @@ const AdminClaimsManager = () => {
       const { error: roleError } = await supabase
         .from('user_roles')
         .delete()
-        .eq('spot_id', claim.spot_id)
+        .eq('restaurant_id', claim.restaurant_id)
         .eq('role', 'restaurant_owner');
 
       if (roleError) {
@@ -428,18 +428,18 @@ const AdminClaimsManager = () => {
 
       console.log('Restaurant reset successfully');
       toast.success('Restaurant reset to unclaimed status successfully');
-
+      
       // Force refresh both lists to ensure UI is updated
       await Promise.all([fetchClaims(), fetchUnclaimedRestaurants()]);
     } catch (error) {
-      console.error('Error resetting spot:', error);
+      console.error('Error resetting restaurant:', error);
       toast.error('Failed to reset restaurant');
     } finally {
       setProcessingId(null);
     }
   };
 
-  const handleManageOwnership = (spot: Restaurant) => {
+  const handleManageOwnership = (restaurant: Restaurant) => {
     setSelectedRestaurant(restaurant);
     setActiveTab('ownership');
   };
@@ -540,11 +540,11 @@ const AdminClaimsManager = () => {
                         <p className="text-sm text-gray-600">
                           {claim.restaurant?.address}, {claim.restaurant?.city}
                         </p>
-
+                        
                         <div className="grid grid-cols-1 gap-2 text-sm">
                           <div className="flex items-center gap-2">
                             <User className="h-3 w-3 text-gray-500" />
-                            <span>{claim.profile?.display_name || 'Unknown User'}</span>
+                            <span>{claim.profile?.full_name || 'Unknown User'}</span>
                           </div>
                           <div className="flex items-center gap-2">
                             <Mail className="h-3 w-3 text-gray-500" />
@@ -560,7 +560,7 @@ const AdminClaimsManager = () => {
                           </div>
                         </div>
                       </div>
-
+                      
                       <div className="flex flex-col gap-2 ml-4">
                         <Button
                           onClick={() => toggleClaimExpansion(claim.id)}
@@ -594,7 +594,7 @@ const AdminClaimsManager = () => {
                               </div>
                             </div>
                           )}
-
+                          
                           {claim.proof_of_ownership_url && (
                             <div>
                               <label className="text-sm font-medium text-gray-700">Proof of Ownership:</label>
@@ -611,7 +611,7 @@ const AdminClaimsManager = () => {
                               </div>
                             </div>
                           )}
-
+                          
                           {claim.halaal_certificate_expiry_date && (
                             <div>
                               <label className="text-sm font-medium text-gray-700">Certificate Expiry:</label>
@@ -620,7 +620,7 @@ const AdminClaimsManager = () => {
                               </p>
                             </div>
                           )}
-
+                          
                           {claim.additional_notes && (
                             <div>
                               <label className="text-sm font-medium text-gray-700">Additional Notes:</label>
@@ -647,7 +647,7 @@ const AdminClaimsManager = () => {
                               <CheckCircle className="h-3 w-3 mr-1" />
                               {processingId === claim.id ? 'Approving...' : 'Approve'}
                             </Button>
-
+                            
                             <div className="flex gap-2 flex-1">
                               {selectedClaimId === claim.id ? (
                                 <>
@@ -745,16 +745,16 @@ const AdminClaimsManager = () => {
             ) : (
               <div className="space-y-4">
                 {filteredRestaurants.map((restaurant) => (
-                  <div key={spot.id} className="border rounded-lg p-4 space-y-2">
+                  <div key={restaurant.id} className="border rounded-lg p-4 space-y-2">
                     <div className="flex items-start justify-between">
                       <div>
-                        <h4 className="font-medium">{spot.name}</h4>
+                        <h4 className="font-medium">{restaurant.name}</h4>
                         <p className="text-sm text-gray-600">
-                          {spot.address}, {spot.city}, {spot.province}
+                          {restaurant.address}, {restaurant.city}, {restaurant.province}
                         </p>
                         <div className="mt-1">
-                          <Badge variant={spot.listing_status === 'unclaimed' ? 'secondary' : 'outline'}>
-                            {spot.listing_status}
+                          <Badge variant={restaurant.claim_status === 'unclaimed' ? 'secondary' : 'outline'}>
+                            {restaurant.claim_status}
                           </Badge>
                         </div>
                       </div>

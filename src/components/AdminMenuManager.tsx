@@ -31,7 +31,7 @@ interface Restaurant {
 }
 
 interface AdminMenuManagerProps {
-  spot: Restaurant;
+  restaurant: Restaurant;
 }
 
 const AdminMenuManager = ({ restaurant }: AdminMenuManagerProps) => {
@@ -51,7 +51,7 @@ const AdminMenuManager = ({ restaurant }: AdminMenuManagerProps) => {
 
   useEffect(() => {
     fetchMenuItems();
-  }, [spot.id]);
+  }, [restaurant.id]);
 
   const fetchMenuItems = async () => {
     try {
@@ -59,7 +59,7 @@ const AdminMenuManager = ({ restaurant }: AdminMenuManagerProps) => {
       const { data, error } = await supabase
         .from('menu_items')
         .select('*')
-        .eq('spot_id', spot.id)
+        .eq('restaurant_id', restaurant.id)
         .order('category', { ascending: true })
         .order('name', { ascending: true });
 
@@ -89,7 +89,7 @@ const AdminMenuManager = ({ restaurant }: AdminMenuManagerProps) => {
       spice_level: formData.spice_level || null,
       allergens: formData.allergens ? formData.allergens.split(',').map(a => a.trim()) : null,
       is_available: formData.is_available,
-      spot_id: spot.id
+      restaurant_id: restaurant.id
     };
 
     try {
@@ -182,7 +182,7 @@ const AdminMenuManager = ({ restaurant }: AdminMenuManagerProps) => {
       <div className="flex justify-between items-center">
         <div>
           <h3 className="text-lg font-semibold">Menu Items</h3>
-          <p className="text-gray-600">Manage menu items for {spot.name}</p>
+          <p className="text-gray-600">Manage menu items for {restaurant.name}</p>
         </div>
         
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>

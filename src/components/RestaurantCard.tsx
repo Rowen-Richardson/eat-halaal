@@ -4,8 +4,8 @@ import { Link } from 'react-router-dom';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Star, MapPin, Shield, CheckCircle } from 'lucide-react';
-import { formatCuisineTypes, getHalaalStatus } from '@/utils/formatters';
+import { Star, MapPin, CheckCircle } from 'lucide-react';
+import { formatCuisineTypes } from '@/utils/formatters';
 
 interface Restaurant {
   id: string;
@@ -21,16 +21,13 @@ interface Restaurant {
   cuisine_type: string;
   price_range: string;
   is_verified: boolean;
-  is_halaal_certified: boolean;
   average_rating: number;
   total_reviews: number;
-  certification_body?: string;
-  halaal_certificate_url?: string;
   image_url?: string;
 }
 
 interface RestaurantCardProps {
-  spot: Restaurant;
+  restaurant: Restaurant;
   onFavoriteClick?: (restaurantId: string) => void;
   isFavorite?: boolean;
   showClaimButton?: boolean;
@@ -60,13 +57,11 @@ const RestaurantCard = ({ restaurant, onFavoriteClick, isFavorite, showClaimButt
     return `https://images.unsplash.com/${imageOptions[imageIndex]}?w=400&h=300&fit=crop`;
   };
 
-  const halaalStatus = getHalaalStatus(restaurant);
-
   const handleClaimClick = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
     if (onClaimClick) {
-      onClaimClick(spot.id);
+      onClaimClick(restaurant.id);
     }
   };
 
@@ -74,18 +69,12 @@ const RestaurantCard = ({ restaurant, onFavoriteClick, isFavorite, showClaimButt
     <Card className="hover:shadow-lg transition-shadow h-full border-green-100">
         <div className="relative">
           <img 
-            src={spot.image_url || getPlaceholderImage(spot.id)}
-            alt={spot.name}
+            src={restaurant.image_url || getPlaceholderImage(restaurant.id)}
+            alt={restaurant.name}
             className="aspect-video w-full object-cover rounded-t-lg"
           />
           <div className="absolute top-3 right-3 flex flex-col gap-1">
-            {halaalStatus.isHalaal && (
-              <Badge className={halaalStatus.badgeClass}>
-                <Shield className="h-3 w-3 mr-1" />
-                {halaalStatus.badgeText}
-              </Badge>
-            )}
-            {spot.is_verified && (
+            {restaurant.is_verified && (
               <Badge className="bg-blue-100 text-blue-800">
                 <CheckCircle className="h-3 w-3 mr-1" />
                 Verified
@@ -96,30 +85,30 @@ const RestaurantCard = ({ restaurant, onFavoriteClick, isFavorite, showClaimButt
         <CardContent className="p-6">
           <div className="flex justify-between items-start mb-3">
             <h3 className="font-semibold text-lg text-gray-900 line-clamp-1">
-              {spot.name}
+              {restaurant.name}
             </h3>
             <div className="flex items-center gap-1">
               <Star className="h-4 w-4 text-yellow-500 fill-current" />
-              <span className="text-sm font-medium">{spot.average_rating.toFixed(1)}</span>
+              <span className="text-sm font-medium">{restaurant.average_rating.toFixed(1)}</span>
             </div>
           </div>
           
           <div className="flex items-center gap-1 mb-3">
             <MapPin className="h-4 w-4 text-gray-500" />
-            <span className="text-sm text-gray-600">{spot.city}, {spot.province}</span>
+            <span className="text-sm text-gray-600">{restaurant.city}, {restaurant.province}</span>
           </div>
           
           <Badge variant="secondary" className="mb-3 bg-green-100 text-green-800">
-            {formatCuisineTypes(spot.cuisine_type)}
+            {formatCuisineTypes(restaurant.cuisine_type)}
           </Badge>
           
           <p className="text-sm text-gray-600 line-clamp-2">
-            {spot.description}
+            {restaurant.description}
           </p>
           
           <div className="mt-3 flex items-center justify-between">
             <div className="text-xs text-gray-500">
-              {spot.total_reviews} reviews
+              {restaurant.total_reviews} reviews
             </div>
             {showClaimButton && (
               <Button 
@@ -138,7 +127,7 @@ const RestaurantCard = ({ restaurant, onFavoriteClick, isFavorite, showClaimButt
   return showClaimButton ? (
     <div>{cardContent}</div>
   ) : (
-    <Link to={`/restaurant/${spot.id}`}>{cardContent}</Link>
+    <Link to={`/restaurant/${restaurant.id}`}>{cardContent}</Link>
   );
 };
 

@@ -45,7 +45,7 @@ const ReviewSummaryPanel = () => {
       const { data: likes, error: likesError } = await supabase
         .from('likes')
         .select('id')
-        .eq('target_type', 'review').in('target_id', reviews?.map(r => r.id) || []);
+        .in('review_id', reviews?.map(r => r.id) || []);
 
       if (likesError) throw likesError;
 

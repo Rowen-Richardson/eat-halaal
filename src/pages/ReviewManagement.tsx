@@ -21,7 +21,7 @@ interface Review {
   is_featured: boolean | null;
   is_flagged: boolean | null;
   profiles: {
-    display_name: string | null;
+    full_name: string | null;
   } | null;
 }
 
@@ -45,9 +45,9 @@ const ReviewManagement = () => {
     try {
       // Get restaurant
       const { data: restaurantData } = await supabase
-        .from('spots_with_verification')
+        .from('spots')
         .select('*')
-        .eq('claimed_by', user?.id)
+        .eq('owner_id', user?.id)
         .single();
 
       if (restaurantData) {
@@ -59,10 +59,10 @@ const ReviewManagement = () => {
           .select(`
             *,
             profiles:user_id (
-              display_name
+              full_name
             )
           `)
-          .eq('spot_id', restaurantData.id)
+          .eq('restaurant_id', restaurantData.id)
           .order('created_at', { ascending: false });
 
         setReviews(reviewsData || []);
@@ -176,7 +176,7 @@ const ReviewManagement = () => {
                   <div className="flex items-center gap-3">
                     <div className="flex items-center gap-1">
                       <User className="h-4 w-4 text-gray-400" />
-                      <span className="font-medium">{review.profiles?.display_name || 'Anonymous'}</span>
+                      <span className="font-medium">{review.profiles?.full_name || 'Anonymous'}</span>
                     </div>
                     <div className="flex items-center gap-1">
                       {renderStars(review.rating)}
@@ -196,8 +196,8 @@ const ReviewManagement = () => {
                   <h3 className="font-semibold text-lg mb-2">{review.title}</h3>
                 )}
                 
-                {review.body && (
-                  <p className="text-gray-700 mb-4">{review.body}</p>
+                {review.content && (
+                  <p className="text-gray-700 mb-4">{review.content}</p>
                 )}
 
                 <div className="flex gap-2">
@@ -240,7 +240,7 @@ const ReviewManagement = () => {
                           <div className="flex items-center gap-1 mb-2">
                             {renderStars(selectedReview?.rating || 0)}
                           </div>
-                          <p className="text-sm">{selectedReview?.body}</p>
+                          <p className="text-sm">{selectedReview?.content}</p>
                         </div>
                         
                         <div>

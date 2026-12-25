@@ -14,12 +14,12 @@ import RestaurantCard from '@/components/RestaurantCard';
 
 interface UserProfile {
   id: string;
-  display_name: string;
+  full_name: string;
   first_name: string;
   surname: string;
   avatar_url: string;
   current_level: string;
-  points: number;
+  level_points: number;
   review_count: number;
   bio: string;
   location: string;
@@ -31,7 +31,7 @@ interface Review {
   title: string;
   content: string;
   created_at: string;
-  spot: {
+  restaurant: {
     id: string;
     name: string;
     city: string;
@@ -110,7 +110,7 @@ const UserProfile = () => {
         .from('reviews')
         .select(`
           *,
-          spot:restaurants!inner(
+          restaurant:restaurants!inner(
             id, name, city, province, cuisine_type, average_rating
           )
         `)
@@ -129,13 +129,13 @@ const UserProfile = () => {
       const { data, error } = await supabase
         .from('want_to_go')
         .select(`
-          spot:spots(*)
+          restaurant:restaurants(*)
         `)
         .eq('user_id', id);
 
       if (error) throw error;
       const restaurants = data?.map(item => item.restaurant).filter(Boolean) || [];
-      setFavoriteRestaurants(spots);
+      setFavoriteRestaurants(restaurants);
     } catch (error) {
       console.error('Error fetching favorite restaurants:', error);
     }
@@ -149,7 +149,7 @@ const UserProfile = () => {
         .from('follows')
         .select('id')
         .eq('follower_id', user.id)
-        .eq('followee_id', id)
+        .eq('following_id', id)
         .single();
 
       if (error && error.code !== 'PGRST116') throw error;
@@ -164,15 +164,15 @@ const UserProfile = () => {
 
     try {
       const [followersResult, followingResult] = await Promise.all([
-        supabase.from('follows').select('follower_id', { count: 'exact', head: true }).eq('followee_id', id),
-        supabase.from('follows').select('followee_id', { count: 'exact', head: true }).eq('follower_id', id)
+        supabase.rpc('get_follower_count', { user_uuid: id }),
+        supabase.rpc('get_following_count', { user_uuid: id })
       ]);
 
       if (followersResult.error) throw followersResult.error;
       if (followingResult.error) throw followingResult.error;
 
-      setFollowerCount(followersResult.count || 0);
-      setFollowingCount(followingResult.count || 0);
+      setFollowerCount(followersResult.data || 0);
+      setFollowingCount(followingResult.data || 0);
     } catch (error) {
       console.error('Error fetching follow counts:', error);
     } finally {
@@ -192,7 +192,7 @@ const UserProfile = () => {
           .from('follows')
           .delete()
           .eq('follower_id', user.id)
-          .eq('followee_id', id);
+          .eq('following_id', id);
 
         if (error) throw error;
         setIsFollowing(false);
@@ -203,7 +203,7 @@ const UserProfile = () => {
           .from('follows')
           .insert({
             follower_id: user.id,
-            followee_id: id
+            following_id: id
           });
 
         if (error) throw error;
@@ -232,8 +232,8 @@ const UserProfile = () => {
     if (profile?.first_name && profile?.surname) {
       return `${profile.first_name} ${profile.surname}`;
     }
-    if (profile?.display_name) {
-      return profile.display_name;
+    if (profile?.full_name) {
+      return profile.full_name;
     }
     return 'Food Lover';
   };
@@ -242,8 +242,8 @@ const UserProfile = () => {
     if (profile?.first_name) {
       return profile.first_name.charAt(0);
     }
-    if (profile?.display_name) {
-      return profile.display_name.charAt(0);
+    if (profile?.full_name) {
+      return profile.full_name.charAt(0);
     }
     return '👤';
   };
@@ -303,7 +303,7 @@ const UserProfile = () => {
                 
                 <div className="flex flex-wrap justify-center md:justify-start gap-2 mb-4">
                   <Badge className={getLevelBadgeColor(profile.current_level || 'Foodie')}>
-                    {profile.current_level || 'Foodie'} • {profile.points || 0} XP
+                    {profile.current_level || 'Foodie'} • {profile.level_points || 0} XP
                   </Badge>
                   {profile.location && (
                     <Badge variant="outline" className="flex items-center gap-1">
@@ -375,16 +375,16 @@ const UserProfile = () => {
                       <div className="flex items-start justify-between mb-4">
                         <div className="flex-1">
                           <Link 
-                            to={`/restaurants/${review.spot.id}`}
+                            to={`/restaurants/${review.restaurant.id}`}
                             className="font-semibold text-lg text-green-600 hover:text-green-700"
                           >
-                            {review.spot.name}
+                            {review.restaurant.name}
                           </Link>
                           <div className="flex items-center gap-2 mt-1 text-sm text-gray-600">
                             <MapPin className="h-3 w-3" />
-                            {review.spot.city}, {review.spot.province}
+                            {review.restaurant.city}, {review.restaurant.province}
                             <span>•</span>
-                            <span>{review.spot.cuisine_type}</span>
+                            <span>{review.restaurant.cuisine_type}</span>
                           </div>
                         </div>
                         <div className="flex items-center gap-1">
@@ -403,8 +403,8 @@ const UserProfile = () => {
                         <h4 className="font-medium text-gray-900 mb-2">{review.title}</h4>
                       )}
                       
-                      {review.body && (
-                        <p className="text-gray-700 mb-3">{review.body}</p>
+                      {review.content && (
+                        <p className="text-gray-700 mb-3">{review.content}</p>
                       )}
                       
                       <div className="text-sm text-gray-500">
@@ -425,7 +425,7 @@ const UserProfile = () => {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {favoriteRestaurants.length > 0 ? (
                 favoriteRestaurants.map((restaurant) => (
-                  <RestaurantCard key={spot.id} restaurant={restaurant} />
+                  <RestaurantCard key={restaurant.id} restaurant={restaurant} />
                 ))
               ) : (
                 <div className="col-span-2 text-center py-12">

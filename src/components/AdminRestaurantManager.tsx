@@ -22,12 +22,12 @@ interface Restaurant {
   website?: string;
   is_verified: boolean;
   is_halaal_certified: boolean;
-  listing_status: string;
+  claim_status: string;
   restaurant_type: string;
   price_range?: string;
   total_reviews: number;
   average_rating: number;
-  claimed_by?: string;
+  owner_id?: string;
 }
 
 const AdminRestaurantManager = () => {
@@ -45,12 +45,12 @@ const AdminRestaurantManager = () => {
 
   useEffect(() => {
     if (searchTerm.trim() === '') {
-      setFilteredRestaurants(spots);
+      setFilteredRestaurants(restaurants);
     } else {
       const filtered = restaurants.filter(restaurant =>
-        spot.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        spot.city.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        spot.cuisine_type?.toLowerCase().includes(searchTerm.toLowerCase())
+        restaurant.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        restaurant.city.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        restaurant.cuisine_type?.toLowerCase().includes(searchTerm.toLowerCase())
       );
       setFilteredRestaurants(filtered);
     }
@@ -60,7 +60,7 @@ const AdminRestaurantManager = () => {
     try {
       setLoading(true);
       const { data, error } = await supabase
-        .from('spots_with_verification')
+        .from('spots')
         .select('*')
         .order('name');
 
@@ -88,7 +88,7 @@ const AdminRestaurantManager = () => {
     navigate(`/restaurants/${restaurantId}`);
   };
 
-  const handleManageMenu = (spot: Restaurant) => {
+  const handleManageMenu = (restaurant: Restaurant) => {
     setSelectedRestaurant(restaurant);
     setActiveTab('menu');
   };
@@ -99,10 +99,10 @@ const AdminRestaurantManager = () => {
     fetchRestaurants(); // Refresh the list
   };
 
-  const getStatusBadge = (spot: Restaurant) => {
+  const getStatusBadge = (restaurant: Restaurant) => {
     const badges = [];
     
-    if (spot.is_verified) {
+    if (restaurant.is_verified) {
       badges.push(
         <Badge key="verified" className="bg-blue-100 text-blue-800">
           Verified
@@ -110,7 +110,7 @@ const AdminRestaurantManager = () => {
       );
     }
     
-    if (spot.is_halaal_certified) {
+    if (restaurant.is_halaal_certified) {
       badges.push(
         <Badge key="halaal" className="bg-green-100 text-green-800">
           Halaal Certified
@@ -118,7 +118,7 @@ const AdminRestaurantManager = () => {
       );
     }
     
-    if (spot.listing_status === 'verified') {
+    if (restaurant.claim_status === 'verified') {
       badges.push(
         <Badge key="claimed" className="bg-purple-100 text-purple-800">
           Claimed
@@ -181,14 +181,14 @@ const AdminRestaurantManager = () => {
       ) : (
         <div className="grid grid-cols-1 gap-4">
           {filteredRestaurants.map((restaurant) => (
-            <Card key={spot.id} className="hover:shadow-md transition-shadow">
+            <Card key={restaurant.id} className="hover:shadow-md transition-shadow">
               <CardContent className="p-6">
                 <div className="flex items-start justify-between">
                   <div className="flex-1 space-y-3">
                     <div className="flex items-start gap-3">
                       <div className="flex-1">
                         <div className="flex items-center gap-2 mb-1">
-                          <h3 className="font-semibold text-lg">{spot.name}</h3>
+                          <h3 className="font-semibold text-lg">{restaurant.name}</h3>
                           <div className="flex gap-1">
                             {getStatusBadge(restaurant)}
                           </div>
@@ -197,33 +197,33 @@ const AdminRestaurantManager = () => {
                         <div className="flex items-center gap-2 text-gray-600 mb-2">
                           <MapPin className="h-4 w-4" />
                           <span className="text-sm">
-                            {spot.address}, {spot.city}, {spot.province}
+                            {restaurant.address}, {restaurant.city}, {restaurant.province}
                           </span>
                         </div>
 
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
                           <div>
-                            <span className="font-medium">Cuisine:</span> {spot.cuisine_type || 'Not specified'}
+                            <span className="font-medium">Cuisine:</span> {restaurant.cuisine_type || 'Not specified'}
                           </div>
                           <div>
-                            <span className="font-medium">Type:</span> {spot.restaurant_type}
+                            <span className="font-medium">Type:</span> {restaurant.restaurant_type}
                           </div>
                           <div>
-                            <span className="font-medium">Price Range:</span> {spot.price_range || 'Not specified'}
+                            <span className="font-medium">Price Range:</span> {restaurant.price_range || 'Not specified'}
                           </div>
                           <div>
-                            <span className="font-medium">Reviews:</span> {spot.total_reviews} ({spot.average_rating.toFixed(1)}★)
+                            <span className="font-medium">Reviews:</span> {restaurant.total_reviews} ({restaurant.average_rating.toFixed(1)}★)
                           </div>
-                          {spot.phone && (
+                          {restaurant.phone && (
                             <div className="flex items-center gap-1">
                               <Phone className="h-3 w-3" />
-                              <span>{spot.phone}</span>
+                              <span>{restaurant.phone}</span>
                             </div>
                           )}
-                          {spot.email && (
+                          {restaurant.email && (
                             <div className="flex items-center gap-1">
                               <Mail className="h-3 w-3" />
-                              <span>{spot.email}</span>
+                              <span>{restaurant.email}</span>
                             </div>
                           )}
                         </div>
@@ -233,7 +233,7 @@ const AdminRestaurantManager = () => {
 
                   <div className="flex flex-col gap-2 ml-4">
                     <Button
-                      onClick={() => handleEditRestaurant(spot.id)}
+                      onClick={() => handleEditRestaurant(restaurant.id)}
                       size="sm"
                       className="flex items-center gap-1"
                     >
@@ -241,7 +241,7 @@ const AdminRestaurantManager = () => {
                       Edit
                     </Button>
                     <Button
-                      onClick={() => handleViewRestaurant(spot.id)}
+                      onClick={() => handleViewRestaurant(restaurant.id)}
                       size="sm"
                       variant="outline"
                       className="flex items-center gap-1"
@@ -258,9 +258,9 @@ const AdminRestaurantManager = () => {
                       <Menu className="h-3 w-3" />
                       Menu
                     </Button>
-                    {spot.website && (
+                    {restaurant.website && (
                       <Button
-                        onClick={() => window.open(spot.website, '_blank')}
+                        onClick={() => window.open(restaurant.website, '_blank')}
                         size="sm"
                         variant="outline"
                         className="flex items-center gap-1"

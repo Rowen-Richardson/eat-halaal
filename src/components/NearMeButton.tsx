@@ -46,7 +46,7 @@ const NearMeButton = ({ onRestaurantsFound, className }: NearMeButtonProps) => {
       const radius = 0.09;
       
       const { data: restaurants, error } = await supabase
-        .from('spots_with_verification')
+        .from('spots')
         .select('*')
         .eq('is_active', true)
         .gte('latitude', location.lat - radius)
@@ -62,7 +62,7 @@ const NearMeButton = ({ onRestaurantsFound, className }: NearMeButtonProps) => {
         return;
       }
 
-      console.log('Found nearby restaurants:', spots);
+      console.log('Found nearby restaurants:', restaurants);
       onRestaurantsFound(restaurants || []);
       
       if (!restaurants || restaurants.length === 0) {

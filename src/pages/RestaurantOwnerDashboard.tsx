@@ -29,14 +29,14 @@ interface Restaurant {
   average_rating: number;
   total_reviews: number;
   opening_hours: any;
-  listing_status: string;
-  claimed_by: string;
+  claim_status: string;
+  owner_id: string;
   subscription_tier: string;
 }
 
 interface RestaurantClaim {
   id: string;
-  spot_id: string;
+  restaurant_id: string;
   status: string;
   created_at: string;
   restaurants?: {
@@ -64,12 +64,12 @@ const RestaurantOwnerDashboard = () => {
 
   const fetchRestaurantsAndClaims = async () => {
     try {
-      // Fetch owned spots (verified claims)
+      // Fetch owned restaurants (verified claims)
       const { data: restaurants, error: restaurantsError } = await supabase
-        .from('spots_with_verification')
+        .from('spots')
         .select('*')
-        .eq('claimed_by', user?.id)
-        .eq('listing_status', 'verified');
+        .eq('owner_id', user?.id)
+        .eq('claim_status', 'verified');
 
       if (restaurantsError) {
         console.error('Error fetching restaurants:', restaurantsError);
@@ -82,7 +82,7 @@ const RestaurantOwnerDashboard = () => {
         .from('claims')
         .select(`
           *,
-          restaurants:spot_id (
+          restaurants:restaurant_id (
             id,
             name,
             address,
